@@ -25,7 +25,8 @@ export default function AuthLayout({
                   <Image
                     width={150}
                     height={150}
-                    src="/images/logo/logo-nobg.png"
+                    src="/images/logo/logo-nobg.webp"
+                    unoptimized
                     alt="Logo"
                     className="rounded-full shadow-lg"
                   />

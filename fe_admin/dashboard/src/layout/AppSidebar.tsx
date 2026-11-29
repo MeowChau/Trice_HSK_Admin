@@ -272,7 +272,8 @@ const AppSidebar: React.FC = () => {
           {isExpanded || isHovered || isMobileOpen ? (
             <>
               <Image
-                src="/images/logo/logo-nobg.png"
+                src="/images/logo/logo-nobg.webp"
+                unoptimized
                 alt="Logo"
                 width={40}
                 height={40}
@@ -283,7 +284,8 @@ const AppSidebar: React.FC = () => {
             </>
           ) : (
             <Image
-              src="/images/logo/logo-nobg.png"
+              src="/images/logo/logo-nobg.webp"
+              unoptimized
               alt="Logo"
               width={32}
               height={32}
