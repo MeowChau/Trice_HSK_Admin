@@ -7,6 +7,7 @@ import { Dropdown } from "../ui/dropdown/Dropdown";
 
 import Badge from "../ui/badge/Badge";
 import { apiFetch } from "@/lib/api";
+import { auditActorName } from "@/lib/audit-actor";
 import {
   GroupIcon,
   DocsIcon,
@@ -131,7 +132,9 @@ export default function NotificationDropdown() {
             entityType: string;
             action: string;
             summary?: string;
-            userName?: string;
+            userName?: string | null;
+            userEmail?: string | null;
+            userId?: number | null;
             entityId: string;
             createdAt?: string;
           }[] = jsonLogs.data || [];
@@ -170,7 +173,7 @@ export default function NotificationDropdown() {
                     : "Thay đổi hệ thống",
               message:
                 log.summary ||
-                `${log.userName || "Admin"} thao tác trên ${log.entityType}`,
+                `${auditActorName(log)} thao tác trên ${log.entityType}`,
               time: formatRelativeTime(log.createdAt || Date.now()),
               timestamp: new Date(log.createdAt || Date.now()).getTime(),
               link,

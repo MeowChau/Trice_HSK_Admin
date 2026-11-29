@@ -37,10 +37,7 @@ export class PracticeSetsService {
     const saved = await this.practiceSetRepository.save(practiceSet);
 
     if (this.auditLogsService) {
-      this.auditLogsService.record({
-        userId: user?.id ? Number(user.id) : null,
-        userName: user?.fullName || user?.firstName || 'Admin',
-        userEmail: user?.email || null,
+      this.auditLogsService.record(user, {
         action: 'CREATE',
         entityType: 'PRACTICE_SET',
         entityId: String(saved.id),
@@ -69,10 +66,7 @@ export class PracticeSetsService {
     const saved = await this.practiceSetRepository.save(existing);
 
     if (this.auditLogsService) {
-      this.auditLogsService.record({
-        userId: user?.id ? Number(user.id) : null,
-        userName: user?.fullName || user?.firstName || 'Admin',
-        userEmail: user?.email || null,
+      this.auditLogsService.record(user, {
         action: 'UPDATE',
         entityType: 'PRACTICE_SET',
         entityId: String(id),
@@ -100,10 +94,7 @@ export class PracticeSetsService {
     }
 
     if (this.auditLogsService) {
-      this.auditLogsService.record({
-        userId: user?.id ? Number(user.id) : null,
-        userName: user?.fullName || user?.firstName || 'Admin',
-        userEmail: user?.email || null,
+      this.auditLogsService.record(user, {
         action: 'DELETE',
         entityType: 'PRACTICE_SET',
         entityId: String(id),

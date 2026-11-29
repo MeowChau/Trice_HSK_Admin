@@ -16,6 +16,7 @@ import {
   QuestionTypeEnum,
 } from '../../src/questions/infrastructure/persistence/relational/entities/question.enum';
 import { AuditLogEntity } from '../../src/audit-logs/infrastructure/persistence/relational/entities/audit-log.entity';
+import { AuditLogsService } from '../../src/audit-logs/audit-logs.service';
 import { BadRequestException } from '@nestjs/common';
 import { ExamEntity } from '../../src/exams/infrastructure/persistence/relational/entities/exam.entity';
 import { ExamPaymentEntity } from '../../src/exams/infrastructure/persistence/relational/entities/exam-payment.entity';
@@ -62,6 +63,7 @@ describe('PostgreSQL migrations, transactions and concurrent writes', () => {
     await database.getRepository(RoleEntity).save([
       { id: 1, name: 'Admin' },
       { id: 2, name: 'User' },
+      { id: 3, name: 'Teacher' },
     ]);
     await database.getRepository(StatusEntity).save([
       { id: 1, name: 'Active' },
@@ -247,6 +249,60 @@ describe('PostgreSQL migrations, transactions and concurrent writes', () => {
       topic: 'Test',
     });
     expect(vocabulary.topic).toBe('Test');
+  });
+
+  it('should list and count staff edits with their real actors only', async () => {
+    const repository = database.getRepository(AuditLogEntity);
+    const audit = new AuditLogsService(repository);
+    const teacher = await users.create(
+      Object.assign(user(), {
+        role: { id: 3 },
+        fullName: 'Giáo viên kiểm thử',
+      }),
+    );
+    const learner = await users.create(user());
+    const entry = {
+      action: 'UPDATE',
+      entityType: 'QUESTION',
+      entityId: '7',
+      summary: 'Edited a question',
+      oldData: { text: 'old' },
+      newData: { text: 'new' },
+    };
+
+    expect(await audit.createLog(learner, entry)).toBeUndefined();
+    expect(await audit.createLog(undefined, entry)).toBeUndefined();
+    const current = await audit.createLog(teacher, entry);
+    const legacy = await repository.save({
+      ...entry,
+      userId: Number(teacher.id),
+      userName: 'Admin',
+    });
+    await repository.save([
+      { ...entry, userId: Number(learner.id), userName: 'Admin' },
+      { ...entry, userName: 'Admin' },
+    ]);
+
+    const result = await audit.getLogs({ search: 'kiểm thử', limit: 1 });
+    expect(result.total).toBe(2);
+    expect(result.totalPages).toBe(2);
+    const list = await audit.getLogs();
+    expect(list.data.map((log) => log.id)).toEqual([legacy.id, current?.id]);
+    for (const log of list.data) {
+      expect(log).toMatchObject({
+        userId: Number(teacher.id),
+        userName: teacher.fullName,
+        userEmail: teacher.email,
+        userRole: 'teacher',
+      });
+    }
+    expect(await audit.getSummaryStats()).toMatchObject({
+      totalLogs: 2,
+      todayLogs: 2,
+      mostActiveUser: teacher.fullName,
+      actionBreakdown: { UPDATE: 2 },
+      entityBreakdown: { QUESTION: 2 },
+    });
   });
 
   describe('Exam purchases without external payment requests', () => {

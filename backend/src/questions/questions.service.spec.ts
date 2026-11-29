@@ -29,10 +29,16 @@ describe('QuestionsService audit snapshots', () => {
         { provide: AuditLogsService, useValue: audit },
       ],
     }).compile();
+    const teacher = { id: 5, role: { id: 3 } };
     await module
       .get(QuestionsService)
-      .update(1, { payload: { text: 'new' }, correctAnswer: { answer: 'B' } });
+      .update(
+        1,
+        { payload: { text: 'new' }, correctAnswer: { answer: 'B' } },
+        teacher,
+      );
     expect(audit.record).toHaveBeenCalledWith(
+      teacher,
       expect.objectContaining({
         oldData: expect.objectContaining({
           payload: { text: 'old' },

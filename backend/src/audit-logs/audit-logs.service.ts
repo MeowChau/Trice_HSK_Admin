@@ -4,6 +4,24 @@ import { In, Repository } from 'typeorm';
 import { AuditLogEntity } from './infrastructure/persistence/relational/entities/audit-log.entity';
 import { UserEntity } from '../users/infrastructure/persistence/relational/entities/user.entity';
 import { getStatusLabel, StatusEnum } from '../statuses/statuses.enum';
+import { RoleEnum } from '../roles/roles.enum';
+import type { AuditActor } from './types/audit-actor.type';
+
+function actorName(actor: AuditActor): string | null {
+  return (
+    actor.fullName?.trim() ||
+    actor.username?.trim() ||
+    actor.firstName?.trim() ||
+    null
+  );
+}
+
+function staffRole(actor?: AuditActor): 'admin' | 'teacher' | null {
+  const role = Number(actor?.role?.id);
+  if (role === RoleEnum.admin) return 'admin';
+  if (role === RoleEnum.teacher) return 'teacher';
+  return null;
+}
 
 @Injectable()
 export class AuditLogsService {
@@ -13,8 +31,11 @@ export class AuditLogsService {
     private readonly auditLogRepository: Repository<AuditLogEntity>,
   ) {}
 
-  record(data: Parameters<AuditLogsService['createLog']>[0]): void {
-    void this.createLog(data).catch((error: unknown) => {
+  record(
+    actor: AuditActor | undefined,
+    data: Parameters<AuditLogsService['createLog']>[1],
+  ): void {
+    void this.createLog(actor, data).catch((error: unknown) => {
       this.logger.error(
         'Failed to record audit log',
         error instanceof Error ? error.stack : String(error),
@@ -22,26 +43,37 @@ export class AuditLogsService {
     });
   }
 
-  async createLog(data: {
-    userId?: number | null;
-    userName?: string | null;
-    userEmail?: string | null;
-    userRole?: string | null;
-    action: string;
-    entityType: string;
-    entityId: string;
-    summary: string;
-    oldData?: object | null;
-    newData?: object | null;
-    changedFields?: string[] | null;
-    ipAddress?: string | null;
-    userAgent?: string | null;
-  }): Promise<AuditLogEntity> {
+  async createLog(
+    actor: AuditActor | undefined,
+    data: {
+      action: string;
+      entityType: string;
+      entityId: string;
+      summary: string;
+      oldData?: object | null;
+      newData?: object | null;
+      changedFields?: string[] | null;
+      ipAddress?: string | null;
+      userAgent?: string | null;
+    },
+  ): Promise<AuditLogEntity | undefined> {
+    const userId = Number(actor?.id);
+    const userRole = staffRole(actor);
+    if (
+      !actor ||
+      !userRole ||
+      !Number.isInteger(userId) ||
+      userId <= 0 ||
+      userId > 2147483647
+    ) {
+      return;
+    }
+
     const log = this.auditLogRepository.create({
-      userId: data.userId || null,
-      userName: data.userName || null,
-      userEmail: data.userEmail || null,
-      userRole: data.userRole || null,
+      userId,
+      userName: actorName(actor),
+      userEmail: actor.email || null,
+      userRole,
       action: data.action,
       entityType: data.entityType,
       entityId: String(data.entityId),
@@ -53,6 +85,48 @@ export class AuditLogsService {
       userAgent: data.userAgent || null,
     });
     return this.auditLogRepository.save(log);
+  }
+
+  private staffLogs() {
+    const query = this.auditLogRepository.createQueryBuilder('log');
+    // Older content logs stored an authenticated user ID without a role snapshot.
+    const legacyActor = query
+      .subQuery()
+      .select('1')
+      .from(UserEntity, 'actor')
+      .withDeleted()
+      .innerJoin('actor.role', 'actorRole')
+      .where('actor.id = log.userId')
+      .andWhere('actorRole.id IN (:...staffRoleIds)')
+      .getQuery();
+
+    return query
+      .where('log.userId IS NOT NULL')
+      .andWhere(
+        `(LOWER(log.userRole) IN (:...staffRoles) OR (log.userRole IS NULL AND EXISTS ${legacyActor}))`,
+        {
+          staffRoles: ['admin', 'teacher'],
+          staffRoleIds: [RoleEnum.admin, RoleEnum.teacher],
+        },
+      );
+  }
+
+  private findActors(ids: number[]): Promise<UserEntity[]> {
+    if (!ids.length) return Promise.resolve([]);
+    return this.auditLogRepository.manager.getRepository(UserEntity).find({
+      select: {
+        id: true,
+        fullName: true,
+        username: true,
+        firstName: true,
+        email: true,
+        role: { id: true },
+      },
+      where: { id: In(ids) },
+      relations: { role: true },
+      withDeleted: true,
+      loadEagerRelations: false,
+    });
   }
 
   async getLogs(params?: {
@@ -67,7 +141,7 @@ export class AuditLogsService {
     const limit = Math.min(100, Math.max(1, params?.limit || 15));
     const skip = (page - 1) * limit;
 
-    const query = this.auditLogRepository.createQueryBuilder('log');
+    const query = this.staffLogs();
 
     if (params?.search && params.search.trim()) {
       const term = `%${params.search.trim().toLowerCase()}%`;
@@ -78,9 +152,14 @@ export class AuditLogsService {
           'student',
           'log.entityType = :studentEntityType AND log.entityId = CAST(student.id AS text)',
           { studentEntityType: 'STUDENT' },
+        )
+        .leftJoin(
+          UserEntity,
+          'legacy',
+          'log.userRole IS NULL AND log.userId = legacy.id',
         );
       query.andWhere(
-        "(LOWER(log.summary) LIKE :term OR LOWER(log.userName) LIKE :term OR LOWER(log.userEmail) LIKE :term OR log.entityId LIKE :term OR ('#' || CAST(student.studentCode AS text)) LIKE :term)",
+        "(LOWER(log.summary) LIKE :term OR LOWER(log.userName) LIKE :term OR LOWER(log.userEmail) LIKE :term OR LOWER(legacy.fullName) LIKE :term OR LOWER(legacy.username) LIKE :term OR LOWER(legacy.email) LIKE :term OR log.entityId LIKE :term OR ('#' || CAST(student.studentCode AS text)) LIKE :term)",
         { term },
       );
     }
@@ -114,20 +193,43 @@ export class AuditLogsService {
           .filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647),
       ),
     ];
-    const students = studentIds.length
-      ? await this.auditLogRepository.manager.getRepository(UserEntity).find({
-          select: { id: true, studentCode: true },
-          where: { id: In(studentIds) },
-          withDeleted: true,
-          loadEagerRelations: false,
-        })
-      : [];
+    const legacyActorIds = [
+      ...new Set(
+        items.flatMap((item) =>
+          item.userRole === null && item.userId !== null ? [item.userId] : [],
+        ),
+      ),
+    ];
+    const [students, actors] = await Promise.all([
+      studentIds.length
+        ? this.auditLogRepository.manager.getRepository(UserEntity).find({
+            select: { id: true, studentCode: true },
+            where: { id: In(studentIds) },
+            withDeleted: true,
+            loadEagerRelations: false,
+          })
+        : [],
+      this.findActors(legacyActorIds),
+    ]);
     const studentCodes = new Map(
       students.map((student) => [student.id, student.studentCode]),
     );
+    const legacyActors = new Map(actors.map((actor) => [actor.id, actor]));
     const data = items.map((item) => {
       const summary = this.getStatusChangeSummary(item);
-      const log = summary === item.summary ? item : { ...item, summary };
+      const actor =
+        item.userRole === null && item.userId !== null
+          ? legacyActors.get(item.userId)
+          : undefined;
+      const log = actor
+        ? {
+            ...item,
+            summary,
+            userName: actorName(actor),
+            userEmail: actor.email,
+            userRole: staffRole(actor),
+          }
+        : { ...item, summary };
       return item.entityType === 'STUDENT'
         ? {
             ...log,
@@ -192,30 +294,41 @@ export class AuditLogsService {
   }
 
   async getSummaryStats() {
-    const totalLogs = await this.auditLogRepository.count();
+    const logs = this.staffLogs();
+    const totalLogs = await logs.clone().getCount();
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const todayLogs = await this.auditLogRepository
-      .createQueryBuilder('log')
-      .where('log.createdAt >= :startOfToday', { startOfToday })
+    const todayLogs = await logs
+      .clone()
+      .andWhere('log.createdAt >= :startOfToday', { startOfToday })
       .getCount();
 
-    const mostActive = await this.auditLogRepository
-      .createQueryBuilder('log')
-      .select('log.userName', 'userName')
-      .addSelect('log.userEmail', 'userEmail')
+    const mostActive = await logs
+      .clone()
+      .select('log.userId', 'userId')
+      .addSelect(
+        'MAX(COALESCE(log.userName, log.userEmail)) FILTER (WHERE log.userRole IS NOT NULL)',
+        'name',
+      )
       .addSelect('COUNT(log.id)', 'count')
-      .where('log.userName IS NOT NULL')
-      .groupBy('log.userName')
-      .addGroupBy('log.userEmail')
+      .groupBy('log.userId')
       .orderBy('count', 'DESC')
+      .addOrderBy('log.userId', 'ASC')
       .limit(1)
-      .getRawOne();
+      .getRawOne<{ userId: number; name: string | null }>();
 
-    const actionCountsRaw = await this.auditLogRepository
-      .createQueryBuilder('log')
+    let mostActiveUser = mostActive?.name ?? null;
+    if (mostActive && !mostActiveUser) {
+      const [actor] = await this.findActors([mostActive.userId]);
+      mostActiveUser =
+        (actor && (actorName(actor) || actor.email)) ||
+        `Tài khoản #${mostActive.userId}`;
+    }
+
+    const actionCountsRaw = await logs
+      .clone()
       .select('log.action', 'action')
       .addSelect('COUNT(log.id)', 'count')
       .groupBy('log.action')
@@ -226,8 +339,8 @@ export class AuditLogsService {
       actionBreakdown[r.action] = parseInt(r.count, 10);
     });
 
-    const entityCountsRaw = await this.auditLogRepository
-      .createQueryBuilder('log')
+    const entityCountsRaw = await logs
+      .clone()
       .select('log.entityType', 'entityType')
       .addSelect('COUNT(log.id)', 'count')
       .groupBy('log.entityType')
@@ -241,7 +354,7 @@ export class AuditLogsService {
     return {
       totalLogs,
       todayLogs,
-      mostActiveUser: mostActive ? mostActive.userName : 'Admin',
+      mostActiveUser,
       actionBreakdown,
       entityBreakdown,
     };

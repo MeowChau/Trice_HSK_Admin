@@ -21,6 +21,7 @@ import { Status } from '../statuses/domain/status';
 import { assertHskStudyGoals } from './dto/study-goals.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import type { AuditActor } from '../audit-logs/types/audit-actor.type';
 import { SessionService } from '../session/session.service';
 import { Session } from '../session/domain/session';
 
@@ -33,7 +34,10 @@ export class UsersService {
     private readonly sessionService: SessionService,
   ) {}
 
-  async create(createUserDto: CreateUserDto): Promise<User> {
+  async create(
+    createUserDto: CreateUserDto,
+    actor?: AuditActor,
+  ): Promise<User> {
     // Do not remove comment below.
     // <creating-property />
 
@@ -154,19 +158,21 @@ export class UsersService {
       dailyStudyTime: createUserDto.dailyStudyTime ?? null,
     });
 
-    const isTeacher = createdUser.role?.id === RoleEnum.teacher;
-    this.auditLogsService.record({
-      action: 'CREATE',
-      entityType: isTeacher ? 'TEACHER' : 'STUDENT',
-      entityId: String(createdUser.id),
-      summary: `Thêm mới tài khoản ${isTeacher ? 'giảng viên' : 'học viên'} ${createdUser.fullName || createdUser.email}`,
-      newData: {
-        email: createdUser.email,
-        fullName: createdUser.fullName,
-        position: createdUser.position,
-      },
-      changedFields: ['email', 'fullName', 'position'],
-    });
+    if (actor) {
+      const isTeacher = createdUser.role?.id === RoleEnum.teacher;
+      this.auditLogsService.record(actor, {
+        action: 'CREATE',
+        entityType: isTeacher ? 'TEACHER' : 'STUDENT',
+        entityId: String(createdUser.id),
+        summary: `Thêm mới tài khoản ${isTeacher ? 'giảng viên' : 'học viên'} ${createdUser.fullName || createdUser.email}`,
+        newData: {
+          email: createdUser.email,
+          fullName: createdUser.fullName,
+          position: createdUser.position,
+        },
+        changedFields: ['email', 'fullName', 'position'],
+      });
+    }
 
     return createdUser;
   }
@@ -223,7 +229,7 @@ export class UsersService {
   async update(
     id: User['id'],
     updateUserDto: UpdateUserDto,
-    options?: { excludeSessionId: Session['id'] },
+    options?: { excludeSessionId?: Session['id']; actor?: AuditActor },
   ): Promise<User | null> {
     // Do not remove comment below.
     // <updating-property />
@@ -369,7 +375,7 @@ export class UsersService {
     });
 
     if (password && updatedUser) {
-      if (options) {
+      if (options?.excludeSessionId !== undefined) {
         await this.sessionService.deleteByUserIdWithExclude({
           userId: id,
           excludeSessionId: options.excludeSessionId,
@@ -379,27 +385,35 @@ export class UsersService {
       }
     }
 
-    if (updatedUser) {
+    if (updatedUser && options?.actor) {
       const isTeacher = updatedUser.role?.id === RoleEnum.teacher;
       const changed: string[] = [];
       const oldSnap: Record<string, unknown> = {};
       const newSnap: Record<string, unknown> = {};
 
-      if (
-        updateUserDto.fullName !== undefined &&
-        updateUserDto.fullName !== oldUser?.fullName
-      ) {
-        changed.push('fullName');
-        oldSnap.fullName = oldUser?.fullName;
-        newSnap.fullName = updateUserDto.fullName;
-      }
-      if (
-        updateUserDto.position !== undefined &&
-        updateUserDto.position !== oldUser?.position
-      ) {
-        changed.push('position');
-        oldSnap.position = oldUser?.position;
-        newSnap.position = updateUserDto.position;
+      const fields = [
+        'fullName',
+        'firstName',
+        'lastName',
+        'username',
+        'email',
+        'position',
+        'currentHskLevel',
+        'targetHskLevel',
+        'dailyStudyTime',
+        'studentCode',
+        'avatarFrame',
+        'level',
+        'currentExp',
+      ] as const;
+      for (const field of fields) {
+        const previous = oldUser?.[field] ?? null;
+        const current = updatedUser[field] ?? null;
+        if (updateUserDto[field] !== undefined && previous !== current) {
+          changed.push(field);
+          oldSnap[field] = previous;
+          newSnap[field] = current;
+        }
       }
       if (
         updateUserDto.status !== undefined &&
@@ -411,6 +425,21 @@ export class UsersService {
         newSnap.statusId = updateUserDto.status.id;
         newSnap.status = getStatusLabel(newSnap.statusId);
       }
+      if (role && role.id !== oldUser?.role?.id) {
+        changed.push('role');
+        oldSnap.roleId = oldUser?.role?.id ?? null;
+        newSnap.roleId = role.id;
+      }
+      if (
+        photo !== undefined &&
+        (photo?.id ?? null) !== (oldUser?.photo?.id ?? null)
+      ) {
+        changed.push('photo');
+        oldSnap.photoId = oldUser?.photo?.id ?? null;
+        newSnap.photoId = photo?.id ?? null;
+      }
+      if (password) changed.push('password');
+      if (!changed.length) return updatedUser;
 
       const accountName =
         updatedUser.fullName ||
@@ -427,27 +456,27 @@ export class UsersService {
         summary = `Đổi chức vụ giảng viên ${accountName} thành ${updatedUser.position}`;
       }
 
-      this.auditLogsService.record({
+      this.auditLogsService.record(options.actor, {
         action: changed.includes('status') ? 'STATUS_CHANGE' : 'UPDATE',
         entityType: isTeacher ? 'TEACHER' : 'STUDENT',
         entityId: String(id),
         summary,
         oldData: oldSnap,
         newData: newSnap,
-        changedFields: changed.length > 0 ? changed : ['profile'],
+        changedFields: changed,
       });
     }
 
     return updatedUser;
   }
 
-  async remove(id: User['id']): Promise<void> {
+  async remove(id: User['id'], actor?: AuditActor): Promise<void> {
     const user = await this.usersRepository.findById(id);
     await this.usersRepository.remove(id);
     await this.sessionService.deleteByUserId({ userId: id });
-    if (user) {
+    if (user && actor) {
       const isTeacher = user.role?.id === RoleEnum.teacher;
-      this.auditLogsService.record({
+      this.auditLogsService.record(actor, {
         action: 'DELETE',
         entityType: isTeacher ? 'TEACHER' : 'STUDENT',
         entityId: String(id),
@@ -458,7 +487,7 @@ export class UsersService {
     }
   }
 
-  async issueTempPassword(id: User['id']): Promise<string> {
+  async issueTempPassword(id: User['id'], actor?: AuditActor): Promise<string> {
     const user = await this.usersRepository.findById(id);
     if (!user) {
       throw new UnprocessableEntityException({
@@ -480,15 +509,17 @@ export class UsersService {
     });
     await this.sessionService.deleteByUserId({ userId: id });
 
-    const isTeacher = user.role?.id === RoleEnum.teacher;
-    this.auditLogsService.record({
-      action: 'RESET_PASSWORD',
-      entityType: isTeacher ? 'TEACHER' : 'STUDENT',
-      entityId: String(id),
-      summary: `Cấp lại mật khẩu tạm thời cho ${isTeacher ? 'giảng viên' : 'học viên'} ${user.fullName || user.email}`,
-      newData: { email: user.email },
-      changedFields: ['password'],
-    });
+    if (actor) {
+      const isTeacher = user.role?.id === RoleEnum.teacher;
+      this.auditLogsService.record(actor, {
+        action: 'RESET_PASSWORD',
+        entityType: isTeacher ? 'TEACHER' : 'STUDENT',
+        entityId: String(id),
+        summary: `Cấp lại mật khẩu tạm thời cho ${isTeacher ? 'giảng viên' : 'học viên'} ${user.fullName || user.email}`,
+        newData: { email: user.email },
+        changedFields: ['password'],
+      });
+    }
 
     return tempPassword;
   }

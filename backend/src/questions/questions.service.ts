@@ -26,10 +26,7 @@ export class QuestionsService {
     const question = this.questionRepository.create(createData);
     const saved = await this.questionRepository.save(question);
 
-    this.auditLogsService.record({
-      userId: user?.id ? Number(user.id) : null,
-      userName: user?.fullName || user?.firstName || 'Admin',
-      userEmail: user?.email || null,
+    this.auditLogsService.record(user, {
       action: 'CREATE',
       entityType: 'QUESTION',
       entityId: String(saved.id),
@@ -199,10 +196,7 @@ export class QuestionsService {
     const merged = this.questionRepository.merge(oldQuestion, updateData);
     const saved = await this.questionRepository.save(merged);
 
-    this.auditLogsService.record({
-      userId: user?.id ? Number(user.id) : null,
-      userName: user?.fullName || user?.firstName || 'Admin',
-      userEmail: user?.email || null,
+    this.auditLogsService.record(user, {
       action: 'UPDATE',
       entityType: 'QUESTION',
       entityId: String(id),
@@ -225,10 +219,7 @@ export class QuestionsService {
     const oldQuestion = await this.findOne(id);
     await this.questionRepository.delete(id);
 
-    this.auditLogsService.record({
-      userId: user?.id ? Number(user.id) : null,
-      userName: user?.fullName || user?.firstName || 'Admin',
-      userEmail: user?.email || null,
+    this.auditLogsService.record(user, {
       action: 'DELETE',
       entityType: 'QUESTION',
       entityId: String(id),

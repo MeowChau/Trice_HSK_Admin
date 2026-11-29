@@ -6,6 +6,7 @@ import { JwtPayloadType } from './types/jwt-payload.type';
 import { AllConfigType } from '../../config/config.type';
 import { SessionService } from '../../session/session.service';
 import { UsersService } from '../../users/users.service';
+import type { AuditActor } from '../../audit-logs/types/audit-actor.type';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
@@ -21,7 +22,9 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  public async validate(payload: JwtPayloadType): Promise<JwtPayloadType> {
+  public async validate(
+    payload: JwtPayloadType,
+  ): Promise<JwtPayloadType & AuditActor> {
     if (!payload.id || !payload.sessionId) {
       throw new UnauthorizedException();
     }
@@ -33,6 +36,14 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (!user || !user.role || !user.status) {
       throw new UnauthorizedException();
     }
-    return { ...payload, role: user.role, status: user.status };
+    return {
+      ...payload,
+      role: user.role,
+      status: user.status,
+      username: user.username,
+      fullName: user.fullName,
+      firstName: user.firstName,
+      email: user.email,
+    };
   }
 }

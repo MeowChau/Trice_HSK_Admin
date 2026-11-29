@@ -10,6 +10,7 @@ import {
   HttpStatus,
   HttpCode,
   SerializeOptions,
+  Request,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -27,6 +28,8 @@ import { User } from './domain/user';
 import { UsersService } from './users.service';
 import { RolesGuard } from '../roles/roles.guard';
 import { StatusEnum } from '../statuses/statuses.enum';
+import type { JwtPayloadType } from '../auth/strategies/types/jwt-payload.type';
+import type { RequestWithUser } from '../utils/types/request-with-user.type';
 
 @ApiBearerAuth()
 @Roles(RoleEnum.admin)
@@ -48,9 +51,12 @@ export class AdminUsersController {
   })
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() createProfileDto: CreateUserDto): Promise<User> {
+  create(
+    @Body() createProfileDto: CreateUserDto,
+    @Request() req: RequestWithUser<JwtPayloadType>,
+  ): Promise<User> {
     createProfileDto.status = { id: StatusEnum.active }; // Admin created users are active
-    return this.usersService.create(createProfileDto);
+    return this.usersService.create(createProfileDto, req.user);
   }
 
   @ApiCreatedResponse({
@@ -62,10 +68,13 @@ export class AdminUsersController {
   })
   @Post('teacher')
   @HttpCode(HttpStatus.CREATED)
-  createTeacher(@Body() createProfileDto: CreateUserDto): Promise<User> {
+  createTeacher(
+    @Body() createProfileDto: CreateUserDto,
+    @Request() req: RequestWithUser<JwtPayloadType>,
+  ): Promise<User> {
     createProfileDto.role = { id: RoleEnum.teacher };
     createProfileDto.status = { id: StatusEnum.active }; // Teachers are active by default
-    return this.usersService.create(createProfileDto);
+    return this.usersService.create(createProfileDto, req.user);
   }
 
   @ApiOkResponse({
@@ -82,9 +91,12 @@ export class AdminUsersController {
     type: String,
     required: true,
   })
-  approve(@Param('id', UserIdPipe) id: User['id']): Promise<User | null> {
+  approve(
+    @Param('id', UserIdPipe) id: User['id'],
+    @Request() req: RequestWithUser<JwtPayloadType>,
+  ): Promise<User | null> {
     const updateProfileDto = new UpdateUserDto();
     updateProfileDto.status = { id: StatusEnum.active };
-    return this.usersService.update(id, updateProfileDto);
+    return this.usersService.update(id, updateProfileDto, { actor: req.user });
   }
 }

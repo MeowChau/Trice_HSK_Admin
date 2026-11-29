@@ -3,9 +3,10 @@ import { useCallback } from "react";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { errorMessage } from "@/lib/error-message";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { apiFetch, readApiError } from "@/lib/api";
+import { auditActorName, auditActorRole } from "@/lib/audit-actor";
 
 import {
   Table,
@@ -72,6 +73,22 @@ export default function AuditLogsTable() {
 
   // Selected Log for Modal
   const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
+  const detailsDialog = useRef<HTMLDialogElement>(null);
+  const isDetailsOpen = selectedLog !== null;
+
+  useEffect(() => {
+    const dialog = detailsDialog.current;
+    if (!isDetailsOpen || !dialog) return;
+    const opener = document.activeElement;
+    const overflow = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [isDetailsOpen]);
 
   const fetchLogs = useCallback(
     async (currentPage = 1) => {
@@ -403,7 +420,7 @@ export default function AuditLogsTable() {
           </div>
           <div className="mt-3 flex h-10 items-center gap-2">
             <span className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white min-w-0 max-w-full truncate">
-              {isLoading ? "..." : summary?.mostActiveUser || "Admin"}
+              {isLoading ? "..." : summary?.mostActiveUser || "Chưa có dữ liệu"}
             </span>
           </div>
           <div className="mt-2 min-h-8 text-xs text-gray-500 dark:text-gray-400">
@@ -548,7 +565,8 @@ export default function AuditLogsTable() {
 
             <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
               {logs.map((log) => {
-                const initial = (log.userName || "A").charAt(0).toUpperCase();
+                const name = auditActorName(log);
+                const initial = name.charAt(0).toUpperCase();
 
                 return (
                   <TableRow
@@ -575,13 +593,13 @@ export default function AuditLogsTable() {
                         </div>
                         <div className="flex min-w-0 flex-1 flex-col">
                           <span
-                            title={log.userName || "Admin"}
+                            title={name}
                             className="truncate font-semibold text-gray-800 text-theme-sm dark:text-white/90"
                           >
-                            {log.userName || "Admin"}
+                            {name}
                           </span>
                           <span className="text-xs text-gray-400 truncate max-w-full">
-                            {log.userEmail || "Hệ thống"}
+                            {auditActorRole(log.userRole) || log.userEmail}
                           </span>
                         </div>
                       </div>
@@ -676,8 +694,16 @@ export default function AuditLogsTable() {
 
       {/* 3. DIFF VIEWER MODAL (POPUP SO SÁNH TRƯỚC VÀ SAU) */}
       {selectedLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border border-gray-200 bg-white p-6 shadow-2xl dark:border-gray-800 dark:bg-gray-900">
+        <dialog
+          ref={detailsDialog}
+          aria-labelledby="audit-log-detail-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            setSelectedLog(null);
+          }}
+          className="m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-4xl overflow-y-auto rounded-3xl border border-gray-200 bg-white shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900"
+        >
+          <div className="p-6">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
               <div className="flex items-center gap-3">
@@ -685,7 +711,7 @@ export default function AuditLogsTable() {
                   <TimeIcon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                  <h3 id="audit-log-detail-title" className="text-lg font-bold text-gray-900 dark:text-white">
                     Chi tiết thay đổi & So sánh dữ liệu
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -696,6 +722,8 @@ export default function AuditLogsTable() {
               </div>
 
               <button
+                type="button"
+                aria-label="Đóng chi tiết"
                 onClick={() => setSelectedLog(null)}
                 className="rounded-xl p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200"
               >
@@ -710,8 +738,9 @@ export default function AuditLogsTable() {
                   Người thực hiện
                 </span>
                 <strong className="text-gray-800 dark:text-white text-sm">
-                  {selectedLog.userName}
+                  {auditActorName(selectedLog)}
                 </strong>
+                <p className="text-gray-500">{auditActorRole(selectedLog.userRole)}</p>
                 <p className="text-gray-500">{selectedLog.userEmail}</p>
               </div>
 
@@ -826,7 +855,7 @@ export default function AuditLogsTable() {
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

@@ -13,6 +13,7 @@ import {
   HttpStatus,
   HttpCode,
   SerializeOptions,
+  Request,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -33,6 +34,8 @@ import { QueryUserDto } from './dto/query-user.dto';
 import { User } from './domain/user';
 import { UsersService } from './users.service';
 import { RolesGuard } from '../roles/roles.guard';
+import type { JwtPayloadType } from '../auth/strategies/types/jwt-payload.type';
+import type { RequestWithUser } from '../utils/types/request-with-user.type';
 
 @ApiBearerAuth()
 @Roles(RoleEnum.admin)
@@ -53,8 +56,11 @@ export class UsersController {
   })
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() createProfileDto: CreateUserDto): Promise<User> {
-    return this.usersService.create(createProfileDto);
+  create(
+    @Body() createProfileDto: CreateUserDto,
+    @Request() req: RequestWithUser<JwtPayloadType>,
+  ): Promise<User> {
+    return this.usersService.create(createProfileDto, req.user);
   }
 
   @ApiOkResponse({
@@ -131,8 +137,9 @@ export class UsersController {
   update(
     @Param('id', UserIdPipe) id: User['id'],
     @Body() updateProfileDto: UpdateUserDto,
+    @Request() req: RequestWithUser<JwtPayloadType>,
   ): Promise<User | null> {
-    return this.usersService.update(id, updateProfileDto);
+    return this.usersService.update(id, updateProfileDto, { actor: req.user });
   }
 
   @Delete(':id')
@@ -142,8 +149,11 @@ export class UsersController {
     required: true,
   })
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', UserIdPipe) id: User['id']): Promise<void> {
-    return this.usersService.remove(id);
+  remove(
+    @Param('id', UserIdPipe) id: User['id'],
+    @Request() req: RequestWithUser<JwtPayloadType>,
+  ): Promise<void> {
+    return this.usersService.remove(id, req.user);
   }
 
   @Post(':id/temp-password')
@@ -155,8 +165,12 @@ export class UsersController {
   @HttpCode(HttpStatus.OK)
   async issueTempPassword(
     @Param('id', UserIdPipe) id: User['id'],
+    @Request() req: RequestWithUser<JwtPayloadType>,
   ): Promise<{ tempPassword: string }> {
-    const tempPassword = await this.usersService.issueTempPassword(id);
+    const tempPassword = await this.usersService.issueTempPassword(
+      id,
+      req.user,
+    );
     return { tempPassword };
   }
 }

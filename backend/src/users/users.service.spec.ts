@@ -19,6 +19,7 @@ describe('UsersService persistence and credentials', () => {
     deleteByUserId: jest.fn(),
     deleteByUserIdWithExclude: jest.fn(),
   };
+  const audit = { record: jest.fn() };
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -42,7 +43,7 @@ describe('UsersService persistence and credentials', () => {
         UsersService,
         { provide: UserRepository, useValue: repo },
         { provide: FilesService, useValue: {} },
-        { provide: AuditLogsService, useValue: { record: jest.fn() } },
+        { provide: AuditLogsService, useValue: audit },
         { provide: SessionService, useValue: sessions },
       ],
     }).compile();
@@ -83,13 +84,37 @@ describe('UsersService persistence and credentials', () => {
       }),
     );
     expect(sessions.deleteByUserId).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('should hash admin password changes and revoke the old sessions', async () => {
-    await service.update(7, { password: 'new-password' });
+    const actor = { id: 1, role: { id: 1 } };
+    await service.update(7, { password: 'new-password' }, { actor });
     const update = repo.update.mock.calls[0][1] as { password: string };
     expect(await bcrypt.compare('new-password', update.password)).toBe(true);
     expect(sessions.deleteByUserId).toHaveBeenCalledWith({ userId: 7 });
+    expect(audit.record).toHaveBeenCalledWith(
+      actor,
+      expect.objectContaining({
+        oldData: {},
+        newData: {},
+        changedFields: ['password'],
+      }),
+    );
+  });
+
+  it('should attribute an administrative profile edit to the authenticated actor', async () => {
+    const actor = { id: 1, role: { id: 1 }, username: 'Admin hồ sơ' };
+    await service.update(7, { fullName: 'Học viên A' }, { actor });
+    expect(audit.record).toHaveBeenCalledWith(
+      actor,
+      expect.objectContaining({
+        entityId: '7',
+        changedFields: ['fullName'],
+        oldData: { fullName: null },
+        newData: { fullName: 'Học viên A' },
+      }),
+    );
   });
 
   it('should preserve the current session for a self-service password change', async () => {
