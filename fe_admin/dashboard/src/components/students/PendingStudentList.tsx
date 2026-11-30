@@ -1,4 +1,6 @@
 "use client";
+
+import { formatStudentCode } from "@/lib/student-code";
 import { useCallback } from "react";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import type { UserFilters } from "@/lib/api-types";
@@ -240,7 +242,7 @@ export default function PendingPendingStudentList() {
                 return (
                   <TableRow key={user.id}>
                     <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400 font-medium">
-                      {user.studentCode ? `#${user.studentCode}` : "Chưa cấp mã"}
+                      {formatStudentCode(user.studentCode, user.status?.id)}
                     </TableCell>
 
                     <TableCell className="py-3">

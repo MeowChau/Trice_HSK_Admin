@@ -92,7 +92,6 @@ export default function NotificationDropdown() {
             firstName?: string;
             fullName?: string;
             username?: string;
-            studentCode?: number;
             currentHskLevel?: number;
             createdAt?: string;
           }[] = jsonUsers.data || [];
@@ -102,7 +101,7 @@ export default function NotificationDropdown() {
               u.firstName ||
               u.fullName ||
               u.username ||
-              `HV-${u.studentCode || u.id}`;
+              "Học viên";
             items.push({
               id,
               type: "PENDING_STUDENT",

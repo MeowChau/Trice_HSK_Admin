@@ -71,8 +71,62 @@ function media(value: unknown): boolean {
 }
 export function validateAuthoredQuestion(question: AuthoredQuestion): void {
   const payload = question.payload;
-  // Existing question records remain editable; newly authored templates use v1.
-  if (payload?.schemaVersion !== 1) return;
+  if (!payload) return;
+  const options = payload.options;
+  const images = payload.optionImages;
+  const choiceType =
+    [
+      QuestionTypeEnum.MULTIPLE_CHOICE,
+      QuestionTypeEnum.MATCHING,
+      QuestionTypeEnum.TRUE_FALSE,
+    ].includes(question.type as QuestionTypeEnum) ||
+    (question.type === QuestionTypeEnum.FILL_IN_BLANK &&
+      Array.isArray(options) &&
+      options.length > 0);
+  if (
+    choiceType &&
+    Array.isArray(options) &&
+    options.every((option) => typeof option === 'string')
+  ) {
+    const optionImages = Array.isArray(images) ? images : [];
+    const seen = new Map<string, number>();
+    for (const [index, option] of options.entries()) {
+      const text = String(option)
+        .normalize('NFKC')
+        .trim()
+        .replace(/\s+/gu, ' ')
+        .toLowerCase();
+      const image = String(optionImages[index] ?? '').trim();
+      if (!text && !image) continue;
+      const key = JSON.stringify([text, image]);
+      const previous = seen.get(key);
+      if (previous !== undefined)
+        invalid(
+          `Phương án ${String.fromCharCode(65 + previous)} và ${String.fromCharCode(65 + index)} trùng nội dung. Hãy nhập các phương án khác nhau.`,
+        );
+      seen.set(key, index);
+    }
+  }
+  if (
+    payload.reviewRequired === false ||
+    (payload.schemaVersion === 1 && payload.reviewRequired !== true)
+  ) {
+    const manual =
+      payload.manualGrading === true ||
+      question.type === QuestionTypeEnum.ESSAY;
+    const answer = question.correctAnswer?.[manual ? 'rubric' : 'answer'];
+    if (typeof answer !== 'string' || !answer.trim())
+      invalid(
+        manual
+          ? 'Cần nhập hướng dẫn chấm trước khi xác nhận đã đối chiếu.'
+          : choiceType
+            ? 'Cần chọn đáp án đúng trước khi xác nhận đã đối chiếu.'
+            : 'Cần nhập đáp án mẫu trước khi xác nhận đã đối chiếu.',
+      );
+  }
+  // Legacy records keep their format; duplicate choices and explicit review
+  // confirmation are validated independently of the template version.
+  if (payload.schemaVersion !== 1) return;
   if (JSON.stringify(payload).length > 64000)
     invalid('Nội dung câu hỏi quá lớn.');
   const template =
@@ -104,17 +158,6 @@ export function validateAuthoredQuestion(question: AuthoredQuestion): void {
     if (payload[key] !== undefined && typeof payload[key] !== 'boolean')
       invalid('Trạng thái biên soạn không hợp lệ.');
   }
-  const options = payload.options;
-  const images = payload.optionImages;
-  const choiceType =
-    [
-      QuestionTypeEnum.MULTIPLE_CHOICE,
-      QuestionTypeEnum.MATCHING,
-      QuestionTypeEnum.TRUE_FALSE,
-    ].includes(question.type as QuestionTypeEnum) ||
-    (question.type === QuestionTypeEnum.FILL_IN_BLANK &&
-      Array.isArray(options) &&
-      options.length > 0);
   if (choiceType) {
     if (
       !Array.isArray(options) ||
@@ -133,23 +176,6 @@ export function validateAuthoredQuestion(question: AuthoredQuestion): void {
     )
       invalid('Ảnh phương án không khớp danh sách phương án.');
     const optionImages = Array.isArray(images) ? images : [];
-    const seen = new Map<string, number>();
-    for (const [index, option] of options.entries()) {
-      const text = String(option)
-        .normalize('NFKC')
-        .trim()
-        .replace(/\s+/gu, ' ')
-        .toLowerCase();
-      const image = String(optionImages[index] ?? '').trim();
-      if (!text && !image) continue;
-      const key = JSON.stringify([text, image]);
-      const previous = seen.get(key);
-      if (previous !== undefined)
-        invalid(
-          `Phương án ${String.fromCharCode(65 + previous)} và ${String.fromCharCode(65 + index)} trùng nội dung. Hãy nhập các phương án khác nhau.`,
-        );
-      seen.set(key, index);
-    }
     if (
       options.some(
         (value, index) => !String(value).trim() && !optionImages[index],
@@ -190,20 +216,6 @@ export function validateAuthoredQuestion(question: AuthoredQuestion): void {
       (typeof value !== 'string' || value.length > 8000)
     )
       invalid('Đáp án hoặc hướng dẫn chấm không hợp lệ.');
-  }
-  if (payload.reviewRequired !== true) {
-    const manual =
-      payload.manualGrading === true ||
-      question.type === QuestionTypeEnum.ESSAY;
-    const answer = question.correctAnswer?.[manual ? 'rubric' : 'answer'];
-    if (typeof answer !== 'string' || !answer.trim())
-      invalid(
-        manual
-          ? 'Cần nhập hướng dẫn chấm trước khi xác nhận đã đối chiếu.'
-          : choiceType
-            ? 'Cần chọn đáp án đúng trước khi xác nhận đã đối chiếu.'
-            : 'Cần nhập đáp án mẫu trước khi xác nhận đã đối chiếu.',
-      );
   }
 }
 
