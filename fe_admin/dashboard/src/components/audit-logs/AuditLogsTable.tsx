@@ -467,7 +467,7 @@ export default function AuditLogsTable() {
 
       {/* 2. BẢNG DỮ LIỆU VÀ BỘ LỌC */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03] sm:p-6">
-        <div className="flex flex-col gap-4 mb-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 mb-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
           <div>
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               Nhật ký thay đổi hệ thống
@@ -521,42 +521,50 @@ export default function AuditLogsTable() {
 
         {/* Table */}
         <div className="max-w-full overflow-x-auto">
-          <Table className="w-full min-w-[960px]! table-fixed">
+          <Table className="w-full table-fixed max-sm:min-w-[640px]">
+            <colgroup>
+              <col className="w-[96px] xl:w-[136px]" />
+              <col className="w-[22%]" />
+              <col className="w-[104px] xl:w-[132px]" />
+              <col className="w-[108px] xl:w-[136px]" />
+              <col />
+              <col className="w-[104px] xl:w-[128px]" />
+            </colgroup>
             <TableHeader className="border-gray-100 dark:border-gray-800 border-y">
               <TableRow>
                 <TableCell
                   isHeader
-                  className="w-[168px] px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Thời gian
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-[200px] px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Người thực hiện
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-[144px] px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
                 >
                   Hành động
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-[144px] px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
                 >
                   Đối tượng
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Nội dung tóm tắt
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-[128px] px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
                 >
                   Chi tiết
                 </TableCell>
@@ -574,7 +582,7 @@ export default function AuditLogsTable() {
                     className="hover:bg-gray-50/60 dark:hover:bg-gray-800/40 transition"
                   >
                     {/* Thời gian */}
-                    <TableCell className="w-[168px] px-4 py-3.5">
+                    <TableCell className="px-2 xl:px-4 py-3.5">
                       <div className="flex flex-col">
                         <span className="font-semibold text-gray-800 text-xs dark:text-white/90">
                           {formatDate(log.createdAt)}
@@ -586,12 +594,12 @@ export default function AuditLogsTable() {
                     </TableCell>
 
                     {/* Người thực hiện */}
-                    <TableCell className="w-[200px] px-4 py-3.5">
+                    <TableCell className="px-2 xl:px-4 py-3.5">
                       <div className="flex items-center gap-2.5">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-brand-600 to-brand-400 text-white font-semibold text-xs shadow-sm">
                           {initial}
                         </div>
-                        <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
                           <span
                             title={name}
                             className="truncate font-semibold text-gray-800 text-theme-sm dark:text-white/90"
@@ -606,12 +614,12 @@ export default function AuditLogsTable() {
                     </TableCell>
 
                     {/* Hành động */}
-                    <TableCell className="w-[144px] px-4 py-3.5 text-center">
+                    <TableCell className="px-2 xl:px-4 py-3.5 text-center">
                       {getActionBadge(log.action)}
                     </TableCell>
 
                     {/* Đối tượng */}
-                    <TableCell className="w-[144px] px-4 py-3.5 text-center">
+                    <TableCell className="px-2 xl:px-4 py-3.5 text-center">
                       {getEntityBadge(
                         log.entityType,
                         log.entityId,
@@ -620,8 +628,8 @@ export default function AuditLogsTable() {
                     </TableCell>
 
                     {/* Nội dung tóm tắt */}
-                    <TableCell className="break-words px-4 py-3.5 text-sm text-gray-800 dark:text-gray-200">
-                      <span>{log.summary}</span>
+                    <TableCell className="[overflow-wrap:anywhere] px-2 xl:px-4 py-3.5 text-sm text-gray-800 dark:text-gray-200">
+                      <span className="[overflow-wrap:anywhere]">{log.summary}</span>
                       {log.changedFields && log.changedFields.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {log.changedFields.map((field) => (
@@ -637,12 +645,12 @@ export default function AuditLogsTable() {
                     </TableCell>
 
                     {/* Thao tác xem chi tiết */}
-                    <TableCell className="w-[128px] px-4 py-3.5 text-center">
+                    <TableCell className="px-2 xl:px-4 py-3.5 text-center">
                       <button
                         type="button"
                         aria-label="Xem chi tiết thay đổi"
                         onClick={() => setSelectedLog(log)}
-                        className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-750 dark:hover:text-brand-400"
+                        className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-2 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-750 dark:hover:text-brand-400"
                       >
                         <EyeIcon className="block size-4 shrink-0" />
                         Chi tiết

@@ -240,7 +240,9 @@ export default function TeacherList() {
     } else if (newFullName.trim().length > 255) {
       errors.fullName = "Tên giảng viên không được quá 255 ký tự.";
     }
-    if (newPassword.trim() && newPassword.trim().length < 6) {
+    if (!newPassword.trim()) {
+      errors.password = "Vui lòng nhập mật khẩu ban đầu.";
+    } else if (newPassword.trim().length < 6) {
       errors.password = "Mật khẩu phải có ít nhất 6 ký tự.";
     } else if (newPassword.trim().length > 72) {
       errors.password = "Mật khẩu không được quá 72 ký tự.";
@@ -285,7 +287,7 @@ export default function TeacherList() {
         username: newEmail.trim(), // Thay hẳn bằng email giảng viên
         fullName: newFullName.trim(),
         position: newPosition,
-        password: newPassword.trim() || "123456",
+        password: newPassword.trim(),
       };
 
       if (photoId) {
@@ -649,42 +651,50 @@ export default function TeacherList() {
 
         {/* Table */}
         <div className="max-w-full overflow-x-auto">
-          <Table className="w-full min-w-[940px]!">
+          <Table className="w-full table-fixed max-sm:min-w-[640px]">
+            <colgroup>
+              <col className="w-[64px] xl:w-[96px]" />
+              <col className="w-[30%]" />
+              <col />
+              <col className="w-[72px] xl:w-[96px]" />
+              <col className="w-[112px] xl:w-[144px]" />
+              <col className="w-[72px] xl:w-[88px]" />
+            </colgroup>
             <TableHeader className="border-gray-100 dark:border-gray-800 border-y">
               <TableRow>
                 <TableCell
                   isHeader
-                  className="w-36 min-w-[140px] px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
                 >
                   Ảnh đại diện
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="min-w-[240px] pl-10 pr-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Email giảng viên
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="min-w-[180px] px-6 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Tên giảng viên
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="min-w-[120px] px-6 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Chức vụ
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="min-w-[150px] whitespace-nowrap px-6 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Trạng thái
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-28 min-w-[110px] px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
+                  className="w-28 px-2 xl:px-4 py-3.5 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
                 >
                   Thao tác
                 </TableCell>
@@ -708,7 +718,7 @@ export default function TeacherList() {
                 return (
                   <TableRow key={teacher.id}>
                     {/* 1. Ảnh đại diện */}
-                    <TableCell className="w-36 min-w-[140px] px-4 py-3 text-center">
+                    <TableCell className="px-2 xl:px-4 py-3 text-center">
                       <div className="flex justify-center items-center">
                         {avatarSrc ? (
                           <div className="relative w-10 h-10 overflow-hidden rounded-full border border-gray-200 dark:border-gray-700">
@@ -730,15 +740,15 @@ export default function TeacherList() {
                     </TableCell>
 
                     {/* 2. Email giảng viên */}
-                    <TableCell className="min-w-[240px] pl-10 pr-4 py-3">
-                      <span className="font-semibold text-gray-800 text-theme-sm dark:text-white/90">
+                    <TableCell className="px-2 xl:px-4 py-3">
+                      <span className="font-semibold text-gray-800 text-theme-sm dark:text-white/90 [overflow-wrap:anywhere]">
                         {teacher.email || teacher.username || "Chưa cập nhật"}
                       </span>
                     </TableCell>
 
                     {/* 3. Tên giảng viên */}
-                    <TableCell className="min-w-[180px] px-6 py-3">
-                      <span className="font-medium text-gray-700 text-theme-sm dark:text-gray-300">
+                    <TableCell className="px-2 xl:px-4 py-3">
+                      <span className="font-medium text-gray-700 text-theme-sm dark:text-gray-300 [overflow-wrap:anywhere]">
                         {teacher.fullName ||
                           teacher.firstName ||
                           "Chưa cập nhật"}
@@ -746,21 +756,21 @@ export default function TeacherList() {
                     </TableCell>
 
                     {/* 4. Chức vụ */}
-                    <TableCell className="min-w-[120px] px-6 py-3">
+                    <TableCell className="px-2 xl:px-4 py-3">
                       <Badge size="sm" color="info">
                         {teacher.position || "Bậc 1"}
                       </Badge>
                     </TableCell>
 
                     {/* Trạng thái */}
-                    <TableCell className="min-w-[150px] whitespace-nowrap px-6 py-3">
+                    <TableCell className="px-2 xl:px-4 py-3">
                       <Badge size="sm" color={displayStatus.color}>
                         {displayStatus.text}
                       </Badge>
                     </TableCell>
 
                     {/* 5. Thao tác: CHỈ GỒM HỦY VÀ CẤP MẬT KHẨU TẠM THỜI */}
-                    <TableCell className="w-28 min-w-[110px] px-4 py-3 text-center relative">
+                    <TableCell className="w-28 px-2 xl:px-4 py-3 text-center relative">
                       <button
                         disabled={Boolean(teacher.deletedAt)}
                         onClick={() =>
@@ -991,6 +1001,7 @@ export default function TeacherList() {
         </h3>
 
         <form
+            noValidate
           autoComplete="off"
           onSubmit={handleCreateTeacher}
           className="flex flex-col gap-4"
@@ -1141,10 +1152,11 @@ export default function TeacherList() {
 
           {/* 5. Mật khẩu ban đầu có con mắt toggle */}
           <div>
-            <Label htmlFor="new-teacher-password">Mật khẩu ban đầu</Label>
+            <Label htmlFor="new-teacher-password">Mật khẩu ban đầu <span className="text-error-500">*</span></Label>
             <div className="relative">
               <Input
                 id="new-teacher-password"
+                  required
                 name="created-teacher-password"
                 autoComplete="new-password"
                 type={showPassword ? "text" : "password"}

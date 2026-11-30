@@ -9,8 +9,6 @@ export const metadata: Metadata = {
 
 export default function AuditLogsPage() {
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <AuditLogsTable />
-    </div>
+    <AuditLogsTable />
   );
 }

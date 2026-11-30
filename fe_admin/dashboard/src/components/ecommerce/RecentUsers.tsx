@@ -1,5 +1,7 @@
 "use client";
 
+import { formatStudentCode } from "@/lib/student-code";
+
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import type { UserFilters } from "@/lib/api-types";
 import React, { useEffect, useState } from "react";
@@ -39,6 +41,7 @@ export default function RecentUsers() {
     const request = requests.start();
     const filters: UserFilters = {
       roles: [{ id: 2 }],
+      statuses: [{ id: 1 }],
       excludeDeleted: true,
       ...(filterLevel ? { currentHskLevel: Number(filterLevel) } : {}),
     };
@@ -182,7 +185,7 @@ export default function RecentUsers() {
               return (
                 <TableRow key={user.id}>
                   <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400 font-medium">
-                    #{user.studentCode ?? user.id}
+                    {formatStudentCode(user.studentCode, user.status?.id)}
                   </TableCell>
                   <TableCell className="py-3 pr-4">
                     <p

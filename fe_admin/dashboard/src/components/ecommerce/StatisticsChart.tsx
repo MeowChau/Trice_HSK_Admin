@@ -198,6 +198,13 @@ export default function StatisticsChart() {
       ? `tháng ${apiData.startMonth} – tháng ${apiData.endMonth}`
       : "6 tháng hiện tại";
 
+  const registrationCounts =
+    (selectedRole === "student" ? apiData?.newUsers : apiData?.newTeachers) ?? [];
+  // A registration count is discrete, including empty and one-person periods.
+  const largestCount = Math.max(1, ...registrationCounts);
+  const countStep = Math.max(1, Math.ceil(largestCount / 5));
+  const axisMaximum = Math.ceil(largestCount / countStep) * countStep;
+
   const options: ApexOptions = {
     legend: {
       show: false, // Hide legend
@@ -272,8 +279,13 @@ export default function StatisticsChart() {
     },
     yaxis: {
       min: 0,
+      max: axisMaximum,
+      stepSize: countStep,
+      tickAmount: axisMaximum / countStep,
+      forceNiceScale: false,
       decimalsInFloat: 0,
       labels: {
+        formatter: (value) => Math.round(value).toLocaleString("vi-VN"),
         style: {
           fontSize: "12px", // Adjust font size for y-axis labels
           colors: ["#6B7280"], // Color of the labels
@@ -291,10 +303,7 @@ export default function StatisticsChart() {
   const series = [
     {
       name: selectedRole === "student" ? "Người dùng mới" : "Giáo viên mới",
-      data:
-        (selectedRole === "student"
-          ? apiData?.newUsers
-          : apiData?.newTeachers) ?? [],
+      data: registrationCounts,
     },
   ];
   return (

@@ -1,4 +1,6 @@
 "use client";
+
+import { formatStudentCode } from "@/lib/student-code";
 import { useCallback } from "react";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import type { UserFilters } from "@/lib/api-types";
@@ -536,40 +538,47 @@ export default function StudentList() {
         </div>
 
         <div className="max-w-full overflow-x-auto">
-          <Table className="w-full min-w-[760px]! table-fixed">
+          <Table className="w-full table-fixed max-sm:min-w-[600px]">
+            <colgroup>
+              <col className="w-[96px] xl:w-[112px]" />
+              <col />
+              <col className="w-[112px] xl:w-[144px]" />
+              <col className="w-[144px] xl:w-[160px]" />
+              <col className="w-[112px] xl:w-[128px]" />
+            </colgroup>
             <TableHeader className="border-gray-100 dark:border-gray-800 border-y">
               <TableRow>
                 <TableCell
                   isHeader
-                  className="w-[110px] whitespace-nowrap py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Mã học viên
                 </TableCell>
 
                 <TableCell
                   isHeader
-                  className=" whitespace-nowrap py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className=" py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Tên người dùng
                 </TableCell>
 
                 <TableCell
                   isHeader
-                  className="w-[145px] whitespace-nowrap py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Trình độ hiện tại
                 </TableCell>
 
                 <TableCell
                   isHeader
-                  className="w-[160px] whitespace-nowrap py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Trạng thái tài khoản
                 </TableCell>
 
                 <TableCell
                   isHeader
-                  className="w-[140px] whitespace-nowrap py-3 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
+                  className="px-2 py-3 font-medium text-gray-500 text-center text-theme-xs dark:text-gray-400"
                 >
                   Thao tác
                 </TableCell>
@@ -582,32 +591,32 @@ export default function StudentList() {
 
                 return (
                   <TableRow key={user.id}>
-                    <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400 font-medium">
-                      #{user.studentCode ?? user.id}
+                    <TableCell className="px-2 py-3 text-gray-500 text-theme-sm dark:text-gray-400 font-medium">
+                      {formatStudentCode(user.studentCode, user.status?.id)}
                     </TableCell>
 
-                    <TableCell className="py-3 pr-4">
+                    <TableCell className="px-2 py-3 pr-4">
                       <p
                         title={user.username || "Chưa cập nhật"}
-                        className="truncate font-medium text-gray-800 text-theme-sm dark:text-white/90"
+                        className="[overflow-wrap:anywhere] font-medium text-gray-800 text-theme-sm dark:text-white/90"
                       >
                         {user.username || "Chưa cập nhật"}
                       </p>
                     </TableCell>
 
-                    <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400">
+                    <TableCell className="px-2 py-3 text-gray-500 text-theme-sm dark:text-gray-400">
                       {user.currentHskLevel
                         ? `HSK ${user.currentHskLevel}`
                         : "Chưa xác định"}
                     </TableCell>
 
-                    <TableCell className="py-3 text-gray-500 text-theme-sm dark:text-gray-400">
+                    <TableCell className="px-2 py-3 text-gray-500 text-theme-sm dark:text-gray-400">
                       <Badge size="sm" color={displayStatus.color}>
                         {displayStatus.text}
                       </Badge>
                     </TableCell>
 
-                    <TableCell className="py-3 text-center">
+                    <TableCell className="px-2 py-3 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button
                           type="button"

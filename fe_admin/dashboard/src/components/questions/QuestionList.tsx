@@ -488,7 +488,7 @@ export default function QuestionList() {
           </div>
 
           {/* Filter Dropdowns Grid */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 pt-2 border-t border-gray-100 dark:border-gray-800">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">
                 Bài trong sách HSK 1
@@ -499,7 +499,7 @@ export default function QuestionList() {
                 onChange={(event) =>
                   setSelectedSourceLesson(event.target.value)
                 }
-                className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-700"
+                className="w-full min-w-0 h-10 pl-3 pr-8 text-sm border border-gray-200 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-700"
               >
                 <option value="ALL">Tất cả bài</option>
                 <option value="0">Đề mô phỏng</option>
@@ -518,12 +518,12 @@ export default function QuestionList() {
                 aria-label="Trạng thái biên soạn"
                 value={selectedPreparation}
                 onChange={(event) => setSelectedPreparation(event.target.value)}
-                className="w-full h-10 px-3 text-sm border border-gray-200 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-700"
+                className="w-full min-w-0 h-10 pl-3 pr-8 text-sm border border-gray-200 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-700"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="ready">Sẵn sàng</option>
                 <option value="needs_audio">Chờ tải audio</option>
-                <option value="needs_answer">Chờ đáp án / tiêu chí chấm</option>
+                <option value="needs_answer">Chờ đáp án / tiêu chí</option>
                 <option value="needs_review">Cần đối chiếu</option>
               </select>
             </div>
@@ -536,9 +536,9 @@ export default function QuestionList() {
                 aria-label="Cấp độ HSK"
                 value={selectedHsk}
                 onChange={(e) => setSelectedHsk(e.target.value)}
-                className="w-full h-10 px-3 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
+                className="w-full min-w-0 h-10 pl-3 pr-8 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
               >
-                <option value="ALL">Tất cả HSK (1-9)</option>
+                <option value="ALL">Tất cả HSK</option>
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lvl) => (
                   <option key={lvl} value={lvl}>
                     HSK {lvl}
@@ -556,13 +556,13 @@ export default function QuestionList() {
                 aria-label="Kỹ năng"
                 value={selectedSkill}
                 onChange={(e) => setSelectedSkill(e.target.value)}
-                className="w-full h-10 px-3 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
+                className="w-full min-w-0 h-10 pl-3 pr-8 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
               >
                 <option value="ALL">Tất cả kỹ năng</option>
-                <option value="LISTENING">🎧 Nghe hiểu (Listening)</option>
-                <option value="READING">📖 Đọc hiểu (Reading)</option>
-                <option value="WRITING">✍️ Viết (Writing)</option>
-                <option value="SPEAKING">🎙️ Nói (Speaking)</option>
+                <option value="LISTENING">Nghe hiểu</option>
+                <option value="READING">Đọc hiểu</option>
+                <option value="WRITING">Viết</option>
+                <option value="SPEAKING">Nói</option>
               </select>
             </div>
 
@@ -575,7 +575,7 @@ export default function QuestionList() {
                 aria-label="Dạng câu hỏi"
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="w-full h-10 px-3 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
+                className="w-full min-w-0 h-10 pl-3 pr-8 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
               >
                 <option value="ALL">Tất cả dạng bài</option>
                 <option value="MULTIPLE_CHOICE">Trắc nghiệm</option>
@@ -596,14 +596,14 @@ export default function QuestionList() {
                 aria-label="Độ khó"
                 value={selectedDifficulty}
                 onChange={(e) => setSelectedDifficulty(e.target.value)}
-                className="w-full h-10 px-3 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
+                className="w-full min-w-0 h-10 pl-3 pr-8 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
               >
                 <option value="ALL">Tất cả độ khó</option>
-                <option value="1">⭐ 1 sao (Rất dễ)</option>
-                <option value="2">⭐⭐ 2 sao (Dễ)</option>
-                <option value="3">⭐⭐⭐ 3 sao (Trung bình)</option>
-                <option value="4">⭐⭐⭐⭐ 4 sao (Khó)</option>
-                <option value="5">⭐⭐⭐⭐⭐ 5 sao (Nâng cao)</option>
+                <option value="1">1 sao · Rất dễ</option>
+                <option value="2">2 sao · Dễ</option>
+                <option value="3">3 sao · Trung bình</option>
+                <option value="4">4 sao · Khó</option>
+                <option value="5">5 sao · Nâng cao</option>
               </select>
             </div>
 
@@ -616,7 +616,7 @@ export default function QuestionList() {
                 aria-label="Chế độ game PK"
                 value={selectedGameFilter}
                 onChange={(e) => setSelectedGameFilter(e.target.value)}
-                className="w-full h-10 px-3 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
+                className="w-full min-w-0 h-10 pl-3 pr-8 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
               >
                 <option value="ALL">Tất cả câu hỏi</option>
                 <option value="true">Chỉ câu hỏi Game PK</option>
@@ -647,42 +647,50 @@ export default function QuestionList() {
         )}
 
         <div className="overflow-x-auto">
-          <Table className="w-full min-w-[1060px]! table-fixed">
+          <Table className="w-full table-fixed max-sm:min-w-[640px]">
+            <colgroup>
+              <col className="w-[88px] xl:w-[112px]" />
+              <col className="w-[128px] xl:w-[160px]" />
+              <col />
+              <col className="w-[88px] xl:w-[104px]" />
+              <col className="w-[120px] xl:w-[144px]" />
+              <col className="w-[128px] xl:w-[144px]" />
+            </colgroup>
             <TableHeader className="bg-gray-50 dark:bg-gray-800/50">
               <TableRow>
                 <TableCell
                   isHeader
-                  className="w-[144px] whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400"
                 >
                   # Mã & cấp độ
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-[220px] whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400"
                 >
                   Kỹ năng & dạng bài
                 </TableCell>
                 <TableCell
                   isHeader
-                  className=" whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400"
+                  className=" px-2 xl:px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400"
                 >
                   Nội dung câu hỏi
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-[112px] whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold text-gray-500 dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 text-center text-xs font-semibold text-gray-500 dark:text-gray-400"
                 >
                   Tệp đính kèm
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-[176px] whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400"
                 >
                   Đáp án & độ khó
                 </TableCell>
                 <TableCell
                   isHeader
-                  className="w-[140px] whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold text-gray-500 dark:text-gray-400"
+                  className="px-2 xl:px-4 py-3.5 text-center text-xs font-semibold text-gray-500 dark:text-gray-400"
                 >
                   Thao tác
                 </TableCell>
@@ -739,8 +747,8 @@ export default function QuestionList() {
                       className="border-b border-gray-100 hover:bg-gray-50/60 dark:border-gray-800/80 dark:hover:bg-gray-800/30 transition-colors"
                     >
                       {/* ID & HSK Level */}
-                      <TableCell className="px-4 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2.5">
+                      <TableCell className="px-2 xl:px-4 py-4 whitespace-nowrap">
+                        <div className="flex flex-wrap items-center gap-2.5">
                           <span
                             className={`inline-flex items-center justify-center font-bold text-xs px-2.5 py-1 rounded-lg border ${hskStyle.bg} ${hskStyle.text} ${hskStyle.border}`}
                           >
@@ -753,7 +761,7 @@ export default function QuestionList() {
                       </TableCell>
 
                       {/* Skill & Type */}
-                      <TableCell className="px-4 py-4 whitespace-nowrap">
+                      <TableCell className="px-2 xl:px-4 py-4 whitespace-nowrap">
                         <div className="flex flex-col gap-1 items-start">
                           <Badge
                             variant="light"
@@ -770,7 +778,7 @@ export default function QuestionList() {
                       </TableCell>
 
                       {/* Question Content */}
-                      <TableCell className="min-w-0 break-words px-4 py-4">
+                      <TableCell className="min-w-0 [overflow-wrap:anywhere] px-2 xl:px-4 py-4">
                         <div className="space-y-1">
                           <p className="text-sm font-medium text-gray-900 dark:text-white line-clamp-2">
                             {q.payload?.text || "Chưa có nội dung"}
@@ -800,7 +808,7 @@ export default function QuestionList() {
                       </TableCell>
 
                       {/* Media */}
-                      <TableCell className="px-4 py-4 text-center whitespace-nowrap">
+                      <TableCell className="px-2 xl:px-4 py-4 text-center whitespace-nowrap">
                         <div className="flex min-h-8 items-center justify-center gap-1.5">
                           {hasAudio ? (
                             <button
@@ -844,9 +852,9 @@ export default function QuestionList() {
                       </TableCell>
 
                       {/* Answer & Difficulty */}
-                      <TableCell className="px-4 py-4 whitespace-nowrap">
+                      <TableCell className="px-2 xl:px-4 py-4 whitespace-nowrap">
                         <div className="space-y-1.5">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-800">
                               {q.correctAnswer?.rubric
                                 ? "Chấm thủ công"
@@ -873,8 +881,8 @@ export default function QuestionList() {
                       </TableCell>
 
                       {/* Actions */}
-                      <TableCell className="whitespace-nowrap px-4 py-4 text-center">
-                        <div className="inline-flex items-center justify-center gap-1.5">
+                      <TableCell className="px-2 xl:px-4 py-4 text-center">
+                        <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
                           <Link
                             href={"/questions/" + q.id + "/edit"}
                             aria-label={
