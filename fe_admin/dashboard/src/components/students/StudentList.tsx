@@ -468,7 +468,7 @@ export default function StudentList() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6">
+      <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-4">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
@@ -538,40 +538,40 @@ export default function StudentList() {
         </div>
 
         <div className="max-w-full overflow-x-auto">
-          <Table className="w-full table-fixed max-sm:min-w-[600px]">
+          <Table className="w-full min-w-[600px]! table-fixed">
             <colgroup>
-              <col className="w-[96px] xl:w-[112px]" />
-              <col />
-              <col className="w-[112px] xl:w-[144px]" />
-              <col className="w-[144px] xl:w-[160px]" />
-              <col className="w-[112px] xl:w-[128px]" />
+              <col className="w-[13%]" />
+              <col className="w-[30%]" />
+              <col className="w-[18%]" />
+              <col className="w-[21%]" />
+              <col className="w-[18%]" />
             </colgroup>
             <TableHeader className="border-gray-100 dark:border-gray-800 border-y">
               <TableRow>
                 <TableCell
                   isHeader
-                  className="px-2 py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Mã học viên
                 </TableCell>
 
                 <TableCell
                   isHeader
-                  className=" py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Tên người dùng
                 </TableCell>
 
                 <TableCell
                   isHeader
-                  className="px-2 py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Trình độ hiện tại
                 </TableCell>
 
                 <TableCell
                   isHeader
-                  className="px-2 py-3 pr-4 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+                  className="px-2 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
                 >
                   Trạng thái tài khoản
                 </TableCell>
@@ -595,7 +595,7 @@ export default function StudentList() {
                       {formatStudentCode(user.studentCode, user.status?.id)}
                     </TableCell>
 
-                    <TableCell className="px-2 py-3 pr-4">
+                    <TableCell className="px-2 py-3">
                       <p
                         title={user.username || "Chưa cập nhật"}
                         className="[overflow-wrap:anywhere] font-medium text-gray-800 text-theme-sm dark:text-white/90"
