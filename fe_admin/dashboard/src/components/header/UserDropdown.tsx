@@ -104,7 +104,7 @@ export default function UserDropdown() {
                   fill=""
                 />
               </svg>
-              Chỉnh sửa hồ sơ
+              Trang cá nhân
             </DropdownItem>
           </li>
           <li>
