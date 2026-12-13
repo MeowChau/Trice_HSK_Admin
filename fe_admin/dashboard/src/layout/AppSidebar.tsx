@@ -12,8 +12,6 @@ import {
   DollarLineIcon,
   HorizontaLDots,
   ListIcon,
-  PageIcon,
-  TableIcon,
   TimeIcon,
   UserCircleIcon,
   GroupIcon,
@@ -88,19 +86,6 @@ const navItems: NavItem[] = [
     name: "Truy vết chỉnh sửa",
     icon: <TimeIcon />,
     path: "/audit-logs",
-  },
-  {
-    name: "Bảng dữ liệu",
-    icon: <TableIcon />,
-    subItems: [{ name: "Bảng cơ bản", path: "/basic-tables", pro: false }],
-  },
-  {
-    name: "Trang",
-    icon: <PageIcon />,
-    subItems: [
-      { name: "Trang trống", path: "/blank", pro: false },
-      { name: "Lỗi 404", path: "/error-404", pro: false },
-    ],
   },
 ];
 
