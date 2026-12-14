@@ -238,13 +238,6 @@ export default function PetCatalogEditor({
               }
             />
           </label>
-          <PetAssetInput
-            label={isEgg ? "Ảnh đại diện" : "Ảnh đại diện mặc định"}
-            value={fields.image}
-            egg={isEgg}
-            onChange={(path) => changeField("image", path)}
-            onUploading={changeUploads}
-          />
           {isEgg ? (
             <>
               <PetAssetInput
@@ -325,6 +318,12 @@ export default function PetCatalogEditor({
             </>
           ) : (
             <>
+              <PetAssetInput
+                label="Ảnh đại diện mặc định"
+                value={fields.image}
+                onChange={(path) => changeField("image", path)}
+                onUploading={changeUploads}
+              />
               <label className="block">
                 <span className={petLabel}>Kỹ năng</span>
                 <select
