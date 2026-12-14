@@ -10,6 +10,7 @@ import {
   ChevronDownIcon,
   GridIcon,
   DollarLineIcon,
+  BoltIcon,
   HorizontaLDots,
   ListIcon,
   TimeIcon,
@@ -78,6 +79,15 @@ const navItems: NavItem[] = [
     ],
   },
   {
+    name: "Linh thú",
+    icon: <BoltIcon />,
+    subItems: [
+      { name: "Trứng", path: "/pets/eggs" },
+      { name: "Linh thú", path: "/pets/companions" },
+      { name: "Giá vật phẩm & tỉ lệ", path: "/pets/economy" },
+    ],
+  },
+  {
     icon: <DollarLineIcon />,
     name: "Doanh thu",
     path: "/revenue",
@@ -103,6 +113,8 @@ const AppSidebar: React.FC = () => {
         <li key={nav.name}>
           {nav.subItems ? (
             <button
+              type="button"
+              aria-expanded={openSubmenu === index}
               onClick={() => handleSubmenuToggle(index)}
               className={`menu-item group  ${
                 openSubmenu === index
