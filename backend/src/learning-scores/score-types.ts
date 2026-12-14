@@ -84,6 +84,7 @@ export interface LevelEvidence {
   at: string;
 }
 export interface SavedScore extends LearningGrade {
+  spiritReward?: import('../pets/pet-learning.service').PetExamReward;
   historyId?: string;
   submittedAt?: string;
   accuracyPercent?: number | null;

@@ -12,6 +12,7 @@ export interface ExamViewer {
 export interface ExamAccess {
   isFree: boolean;
   isPurchased: boolean;
+  hasCompanionAccess: boolean;
   canAttempt: boolean;
   price: number;
   currency: 'VND';
@@ -51,6 +52,14 @@ export async function examAccess(
         })
       : [];
   const purchasedIds = new Set(purchased.map((row) => row.examId));
+  const passes =
+    viewer && active
+      ? await manager.query<{ examId: number }[]>(
+          'SELECT "examId" FROM pet_exam_access WHERE "userId" = $1 AND "examId" = ANY($2::int[])',
+          [Number(viewer.id), exams.map((exam) => exam.id)],
+        )
+      : [];
+  const passIds = new Set(passes.map((row) => row.examId));
   const price = examPrice();
   return new Map(
     exams.map((exam) => [
@@ -58,7 +67,12 @@ export async function examAccess(
       {
         isFree: freeIds.has(exam.id),
         isPurchased: purchasedIds.has(exam.id),
-        canAttempt: freeIds.has(exam.id) || purchasedIds.has(exam.id) || editor,
+        hasCompanionAccess: passIds.has(exam.id),
+        canAttempt:
+          freeIds.has(exam.id) ||
+          purchasedIds.has(exam.id) ||
+          passIds.has(exam.id) ||
+          editor,
         price: freeIds.has(exam.id) ? 0 : price,
         currency: 'VND',
       },

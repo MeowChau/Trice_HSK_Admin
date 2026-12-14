@@ -40,6 +40,7 @@ import {
   speechTarget,
   tracingTarget,
 } from './score-calculation';
+import { PetLearningService } from '../pets/pet-learning.service';
 import { addScoreSample, learningSummary } from './score-summary';
 const record = (x: unknown): Record<string, unknown> =>
   x && typeof x === 'object' && !Array.isArray(x)
@@ -59,7 +60,10 @@ function stateOf(value: AssessmentProgress | null | undefined) {
 }
 @Injectable()
 export class LearningScoresService {
-  constructor(private readonly db: DataSource) {}
+  constructor(
+    private readonly db: DataSource,
+    private readonly petLearning?: PetLearningService,
+  ) {}
   private storageError(cause: unknown): never {
     if (
       ['42703', '42P01'].includes(
@@ -530,6 +534,14 @@ export class LearningScoresService {
         });
         savedAttempt.summary = historySummary(savedAttempt);
         await attempts.save(savedAttempt);
+        const spiritReward = await this.petLearning?.onSubmit(
+          manager,
+          savedAttempt,
+        );
+        if (spiritReward) {
+          result.spiritReward = spiritReward;
+          await attempts.update(historyId, { result });
+        }
         state.receipts = Object.fromEntries(
           [
             [dto.attemptId, { hash, result }],

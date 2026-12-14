@@ -39,6 +39,7 @@ import { AiProxyModule } from './ai-proxy/ai-proxy.module';
 import { QuestionsModule } from './questions/questions.module';
 import { PracticeSetsModule } from './practice-sets/practice-sets.module';
 import { ExamsModule } from './exams/exams.module';
+import { PetsModule } from './pets/pets.module';
 import { GamificationModule } from './gamification/gamification.module';
 import { GameModule } from './game/game.module';
 import { OfflineGamesModule } from './offline-games/offline-games.module';
@@ -145,6 +146,7 @@ const infrastructureDatabaseModule = (databaseConfig() as DatabaseConfig)
       ],
     }),
     ScheduleModule.forRoot(),
+    PetsModule,
     GamificationModule,
     PracticeSetsModule,
     GameModule,

@@ -68,20 +68,28 @@ export class LeaderboardService {
         ${timeframeCondition}
       ),
       user_dates AS (
-        SELECT DISTINCT "userId", s_date
-        FROM filtered_logs
+        SELECT "userId", s_date, bool_or(protected) AS protected
+        FROM (
+          SELECT "userId", s_date, false AS protected
+          FROM filtered_logs WHERE "durationInSeconds" > 0
+          UNION ALL
+          SELECT "userId", day, protected FROM pet_study_day
+          ${timeframeCondition ? 'WHERE day >= $1::date' : ''}
+        ) dates
+        GROUP BY "userId", s_date
       ),
       ranked_dates AS (
         SELECT
           "userId",
           s_date,
+          protected,
           s_date - (DENSE_RANK() OVER (PARTITION BY "userId" ORDER BY s_date) * INTERVAL '1 day') AS grp
         FROM user_dates
       ),
       streak_groups AS (
         SELECT
           "userId",
-          COUNT(*) as streak_length,
+          COUNT(*) FILTER (WHERE NOT protected) as streak_length,
           MIN(s_date) as start_date,
           MAX(s_date) as end_date
         FROM ranked_dates

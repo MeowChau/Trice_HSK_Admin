@@ -62,8 +62,10 @@ describe('Content HTTP authorization and validation', () => {
     blocked: 'Bearer blocked',
   };
   const purchases = jest.fn();
+  const companionPasses = jest.fn();
   const db = {
     manager: {
+      query: companionPasses,
       getRepository(entity: unknown) {
         if (entity === ExamPurchaseEntity) return { find: purchases };
         if (entity !== ExamEntity) throw new Error('Unexpected repository');
@@ -138,6 +140,7 @@ describe('Content HTTP authorization and validation', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     purchases.mockResolvedValue([]);
+    companionPasses.mockResolvedValue([]);
   });
 
   const writes: [string, string, object][] = [
@@ -359,6 +362,18 @@ describe('Content HTTP authorization and validation', () => {
       });
       expect(response.headers['cache-control']).toBe('private, no-store');
     }
+    companionPasses.mockResolvedValue([{ examId: 3 }]);
+    const companion = await request(app.getHttpServer())
+      .get('/exams/3')
+      .set('Authorization', headers.student)
+      .expect(200);
+    expect(companion.body.access).toMatchObject({
+      isPurchased: false,
+      hasCompanionAccess: true,
+      canAttempt: true,
+    });
+    expect(companion.body.sections[0].sectionQuestions).toHaveLength(1);
+    companionPasses.mockResolvedValue([]);
     purchases.mockResolvedValue([{ examId: 3 }]);
     const purchased = await request(app.getHttpServer())
       .get('/exams/3')

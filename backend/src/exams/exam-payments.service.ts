@@ -219,6 +219,11 @@ export class ExamPaymentsService {
         loadEagerRelations: false,
         lock: { mode: 'pessimistic_write' },
       });
+      if (
+        (await examAccess(manager, [exam], viewer)).get(examId)
+          ?.hasCompanionAccess
+      )
+        return null;
       const existing = await manager.getRepository(ExamPaymentEntity).findOne({
         where: {
           userId: Number(viewer.id),

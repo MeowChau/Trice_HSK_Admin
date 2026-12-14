@@ -19,7 +19,7 @@ import {
 } from '../gamification/gamification.service';
 import { GameSessionEntity } from './infrastructure/persistence/relational/entities/game-session.entity';
 
-import { pkExperienceMultiplier } from '../gamification/experience';
+import { pkAward } from '../pets/pet-rules';
 
 export const PK_TURN_MS = 10000;
 export const PK_REVEAL_MS = 1500;
@@ -90,6 +90,7 @@ export interface PersistedPkState {
   readyUserIds: number[];
   scores: PkScore[];
   answeredUserIds: number[];
+  submittedTurns?: Record<string, number>;
   index: number;
   startedAt: number | null;
   turnStartedAt: number | null;
@@ -244,6 +245,9 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
         xpEarned:
           result.rewards?.find((reward) => reward.userId === userId)
             ?.expAwarded ?? 0,
+        spiritStonesEarned:
+          result.rewards?.find((reward) => reward.userId === userId)
+            ?.spiritStonesAwarded ?? 0,
         reason: result.reason,
         completedAt: session.completedAt?.toISOString() ?? null,
       };
@@ -498,6 +502,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
                   totalQuestions: questions.length / 2,
                 })),
                 answeredUserIds: [],
+                submittedTurns: {},
                 index: 0,
                 startedAt: null,
                 turnStartedAt: null,
@@ -790,8 +795,21 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
     const userId = session.userIds[state.index % 2];
     const score = state.scores.find((s) => s.userId === userId)!;
     const correct = optionId === question.correctOptionId;
-    if (optionId !== null && !state.answeredUserIds.includes(userId))
-      state.answeredUserIds.push(userId);
+    if (optionId !== null) {
+      state.submittedTurns ??= Object.fromEntries(
+        state.answeredUserIds.map((id) => [
+          id,
+          Math.max(
+            1,
+            state.scores.find((entry) => entry.userId === id)?.correctCount ??
+              0,
+          ),
+        ]),
+      );
+      state.submittedTurns[userId] = (state.submittedTurns[userId] ?? 0) + 1;
+      if (!state.answeredUserIds.includes(userId))
+        state.answeredUserIds.push(userId);
+    }
     if (correct) {
       score.combo = Math.min(3, score.combo + 1);
       const remaining = Math.max(
@@ -838,11 +856,16 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
           : first.score > second.score
             ? first.userId
             : second.userId;
-    // Always lock in ID order, shared with every EXP source. No per-day match cap.
+    // Always lock in ID order before mutating both players' wallets.
     const users = await manager
       .getRepository(UserEntity)
       .createQueryBuilder('user')
-      .select(['user.id', 'user.level', 'user.currentExp'])
+      .select([
+        'user.id',
+        'user.level',
+        'user.currentExp',
+        'user.currentHskLevel',
+      ])
       .where('user.id IN (:...ids)', {
         ids: [...session.userIds].sort((a, b) => a - b),
       })
@@ -850,19 +873,20 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       .setLock('pessimistic_write')
       .getMany();
     const rewards: PkResult['rewards'] = [];
-    const expMultiplier = pkExperienceMultiplier(session.hskLevel);
+    const eligible =
+      reason === 'completed' &&
+      session.userIds.every(
+        (id) =>
+          (session.state.submittedTurns?.[id] ??
+            session.state.scores.find((score) => score.userId === id)
+              ?.correctCount ??
+            0) >= 2,
+      );
     for (const user of users) {
-      const eligible =
-        reason === 'completed' &&
-        session.state.answeredUserIds.includes(user.id);
-      const baseExp = eligible
-        ? winnerId === null
-          ? 15
-          : winnerId === user.id
-            ? 30
-            : 5
+      const rewardLevel = Math.min(session.hskLevel, user.currentHskLevel ?? 1);
+      const amount = eligible
+        ? pkAward(rewardLevel, winnerId === null ? null : winnerId === user.id)
         : 0;
-      const amount = Math.round(baseExp * expMultiplier);
       const reward =
         amount > 0
           ? await this.gamification.awardOnce(
@@ -871,14 +895,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
               'pk',
               session.id,
               amount,
-              {
-                reason,
-                winnerId,
-                hskLevel: session.hskLevel,
-                baseExp,
-                expMultiplier,
-                ruleVersion: 2,
-              },
+              session.completedAt,
             )
           : {
               expAwarded: 0,
@@ -888,9 +905,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
             };
       rewards.push({
         userId: user.id,
-        baseExp,
-        expMultiplier,
-        hskLevel: session.hskLevel,
+        hskLevel: rewardLevel,
         ...reward,
       });
     }

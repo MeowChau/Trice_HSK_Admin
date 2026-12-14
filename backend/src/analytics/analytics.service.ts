@@ -16,6 +16,7 @@ import {
   GamificationService,
   totalExperience,
 } from '../gamification/gamification.service';
+import { PetLearningService } from '../pets/pet-learning.service';
 import { VocabularyProgressDto } from './dto/vocabulary-progress.dto';
 import { RegistrationsQueryDto } from './dto/registrations-response.dto';
 import { RoleEnum } from '../roles/roles.enum';
@@ -23,7 +24,16 @@ import { StatusEnum } from '../statuses/statuses.enum';
 import { UserMapper } from '../users/infrastructure/persistence/relational/mappers/user.mapper';
 
 const CHECK_IN_MODULE = 'daily_checkin';
-const DAILY_CHECK_IN_EXP = 10;
+const DAILY_CHECK_IN_STONES = 15;
+const REWARDED_STUDY_MODULES = new Set([
+  'vocabulary_review',
+  'practice_listening',
+  'practice_reading',
+  'practice_speaking',
+  'practice_writing',
+  'hsk_exam',
+  'game_battle',
+]);
 
 const publicStudyLog = (log: StudySessionLogEntity) => ({
   id: log.id,
@@ -48,18 +58,33 @@ export class AnalyticsService {
     @InjectRepository(PracticeSetEntity)
     private readonly practiceSetRepository: Repository<PracticeSetEntity>,
     private readonly gamificationService: GamificationService,
+    private readonly petLearning: PetLearningService,
   ) {}
 
   async ping(userId: number, durationInSeconds: number, module: string) {
     if (module === CHECK_IN_MODULE) return this.checkIn(userId);
-    const today = studyDate();
-    const log = this.studySessionLogRepository.create({
-      studyDate: today,
-      durationInSeconds,
-      module,
-      user: { id: userId } as UserEntity,
-    });
-    return publicStudyLog(await this.studySessionLogRepository.save(log));
+    return this.studySessionLogRepository.manager.transaction(
+      async (manager) => {
+        const now = new Date();
+        const repository = manager.getRepository(StudySessionLogEntity);
+        const log = await repository.save(
+          repository.create({
+            studyDate: studyDate(now),
+            durationInSeconds,
+            module,
+            user: { id: userId } as UserEntity,
+          }),
+        );
+        if (REWARDED_STUDY_MODULES.has(module))
+          await this.petLearning.recordPing(
+            manager,
+            userId,
+            durationInSeconds,
+            now,
+          );
+        return publicStudyLog(log);
+      },
+    );
   }
 
   async recordVocabularyProgress(userId: number, dto: VocabularyProgressDto) {
@@ -123,6 +148,7 @@ export class AnalyticsService {
           ...publicStudyLog(previous),
           alreadyCheckedIn: true,
           expAwarded: 0,
+          spiritStonesAwarded: 0,
           level: user.level,
           currentExp: user.currentExp,
           totalExp: totalExperience(user),
@@ -142,13 +168,13 @@ export class AnalyticsService {
         userId,
         'daily_checkin',
         today,
-        DAILY_CHECK_IN_EXP,
-        { studyDate: today, studySessionLogId: log.id },
+        DAILY_CHECK_IN_STONES,
+        new Date(today + 'T00:00:00+07:00'),
       );
       return {
         ...publicStudyLog(log),
         ...reward,
-        alreadyCheckedIn: reward.expAwarded === 0,
+        alreadyCheckedIn: false,
       };
     });
   }
@@ -202,18 +228,25 @@ export class AnalyticsService {
     // Fixed: Use DISTINCT "studyDate"::date in CTE to avoid same-day pings breaking the streak
     const streakQuery = `
       WITH unique_dates AS (
-        SELECT DISTINCT "studyDate"::date as s_date
-        FROM study_session_log
-        WHERE "userId" = $1 AND "module" <> $2
-          AND "durationInSeconds" > 0 AND "studyDate" <= $3
+        SELECT s_date, bool_or(protected) AS protected
+        FROM (
+          SELECT "studyDate"::date AS s_date, false AS protected
+          FROM study_session_log
+          WHERE "userId" = $1 AND "module" <> $2
+            AND "durationInSeconds" > 0 AND "studyDate" <= $3
+          UNION ALL
+          SELECT day, protected FROM pet_study_day WHERE "userId" = $1 AND day <= $3::date
+        ) AS dates
+        GROUP BY s_date
       ),
       groups AS (
         SELECT
           s_date,
+          protected,
           s_date - (ROW_NUMBER() OVER (ORDER BY s_date) * INTERVAL '1 day') AS grp
         FROM unique_dates
       )
-      SELECT COUNT(*) as streak
+      SELECT COUNT(*) FILTER (WHERE NOT protected) as streak
       FROM groups
       GROUP BY grp
       ORDER BY streak DESC
