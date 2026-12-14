@@ -74,6 +74,7 @@ export default function PetCatalogEditor({
   );
   const [tier, setTier] = useState<PetTier>(egg?.tier ?? "common");
   const [hours, setHours] = useState(String(egg?.hours ?? 2));
+  const [eggAnimation, setEggAnimation] = useState(egg?.animation ?? "");
   const [inGacha, setInGacha] = useState(
     Boolean(
       egg &&
@@ -86,6 +87,10 @@ export default function PetCatalogEditor({
     Boolean(egg && catalog.starterEgg === egg.code),
   );
   const [skill, setSkill] = useState<PetSkill>(species?.skill ?? "resource");
+  const [artworkForm, setArtworkForm] = useState<PetForm>("baby");
+  const [images, setImages] = useState<Partial<Record<PetForm, string>>>(
+    species?.images ?? {},
+  );
   const [animations, setAnimations] = useState<
     Partial<Record<PetForm, string>>
   >(species?.animations ?? {});
@@ -146,6 +151,7 @@ export default function PetCatalogEditor({
               tier,
               hours: nextHours,
               price,
+              animation: eggAnimation.trim(),
             },
             inGacha && canDistribute,
             starter && canDistribute,
@@ -153,7 +159,12 @@ export default function PetCatalogEditor({
         );
       } else {
         await onSave(
-          saveSpeciesDraft(catalog, { ...normalized, skill, animations }),
+          saveSpeciesDraft(catalog, {
+            ...normalized,
+            skill,
+            images,
+            animations,
+          }),
         );
       }
       onClose();
@@ -228,13 +239,22 @@ export default function PetCatalogEditor({
             />
           </label>
           <PetAssetInput
-            label="Ảnh đại diện"
+            label={isEgg ? "Ảnh đại diện" : "Ảnh đại diện mặc định"}
             value={fields.image}
+            egg={isEgg}
             onChange={(path) => changeField("image", path)}
             onUploading={changeUploads}
           />
           {isEgg ? (
             <>
+              <PetAssetInput
+                label="Hoạt ảnh của trứng"
+                value={eggAnimation}
+                egg
+                animated
+                onChange={setEggAnimation}
+                onUploading={changeUploads}
+              />
               <div className="grid gap-4 sm:grid-cols-3">
                 <label>
                   <span className={petLabel}>Loài linh thú</span>
@@ -319,27 +339,66 @@ export default function PetCatalogEditor({
                   ))}
                 </select>
               </label>
-              <details className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-                <summary className={petLabel + " cursor-pointer"}>
-                  Hoạt ảnh theo phẩm chất
-                </summary>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <section className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                <h3 className={petLabel}>Hình ảnh theo giai đoạn</h3>
+                <div
+                  role="group"
+                  aria-label="Giai đoạn linh thú"
+                  className="mt-3 flex flex-wrap gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5"
+                >
                   {petForms.map((form) => (
-                    <PetAssetInput
+                    <button
+                      type="button"
                       key={form}
-                      label={petFormLabel[form]}
-                      value={animations[form] ?? ""}
-                      onChange={(path) =>
-                        setAnimations((current) => ({
-                          ...current,
-                          [form]: path,
-                        }))
+                      disabled={blocked}
+                      aria-pressed={form === artworkForm}
+                      onClick={() => setArtworkForm(form)}
+                      className={
+                        "rounded-md px-3 py-2 text-sm font-medium disabled:opacity-60 " +
+                        (form === artworkForm
+                          ? "bg-white text-brand-600 shadow-xs dark:bg-gray-800 dark:text-brand-300"
+                          : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100")
                       }
-                      onUploading={changeUploads}
-                    />
+                    >
+                      {petFormLabel[form]}
+                    </button>
                   ))}
                 </div>
-              </details>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <PetAssetInput
+                    key={artworkForm + "-image"}
+                    label={
+                      "Ảnh đại diện " + petFormLabel[artworkForm].toLowerCase()
+                    }
+                    value={images[artworkForm] ?? ""}
+                    onChange={(path) =>
+                      setImages((current) => ({
+                        ...current,
+                        [artworkForm]: path,
+                      }))
+                    }
+                    onUploading={changeUploads}
+                  />
+                  <PetAssetInput
+                    key={artworkForm + "-animation"}
+                    label={
+                      "Hoạt ảnh " + petFormLabel[artworkForm].toLowerCase()
+                    }
+                    animated
+                    value={animations[artworkForm] ?? ""}
+                    onChange={(path) =>
+                      setAnimations((current) => ({
+                        ...current,
+                        [artworkForm]: path,
+                      }))
+                    }
+                    onUploading={changeUploads}
+                  />
+                </div>
+                <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                  Ảnh mặc định được dùng cho giai đoạn chưa có ảnh riêng.
+                </p>
+              </section>
             </>
           )}
           <label className={petLabel + " inline-flex items-center gap-2"}>

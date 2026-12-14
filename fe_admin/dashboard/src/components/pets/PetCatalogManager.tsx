@@ -4,7 +4,12 @@ import { useState } from "react";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { PencilIcon, PlusIcon, TimeIcon } from "@/icons";
-import { petFormLabel, petSkillLabel, petTiers } from "@/lib/pet-catalog";
+import {
+  petFormLabel,
+  petForms,
+  petSkillLabel,
+  petTiers,
+} from "@/lib/pet-catalog";
 import type { PetEgg, PetSpecies } from "@/lib/pet-catalog";
 import {
   PetCatalogNotice,
@@ -140,10 +145,10 @@ export default function PetCatalogManager({
                 const illustration =
                   "animations" in item
                     ? item.image ||
-                      item.animations.baby ||
-                      item.animations.common ||
+                      Object.values(item.images ?? {}).find(Boolean) ||
+                      Object.values(item.animations).find(Boolean) ||
                       ""
-                    : item.image;
+                    : item.image || item.animation || "";
                 return (
                   <article
                     key={item.code}
@@ -220,8 +225,10 @@ export default function PetCatalogManager({
                                 : money.format(egg.price) + " LT"}
                             </>
                           ) : "animations" in item ? (
-                            Object.values(item.animations).filter(Boolean)
-                              .length + " hoạt ảnh"
+                            petForms.filter(
+                              (form) =>
+                                item.images?.[form] || item.animations[form],
+                            ).length + "/4 giai đoạn có ảnh hoặc hoạt ảnh"
                           ) : (
                             ""
                           )}

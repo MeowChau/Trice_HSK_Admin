@@ -51,6 +51,34 @@ describe('Linh thú rules', () => {
     expect(examAward(240, 300, 5)).toBe(38);
   });
 
+  it('should preserve independent WebP artwork and animation for eggs', () => {
+    const altered = structuredClone(defaultCatalog);
+    altered.eggs[0].image = '/api/v1/files/egg-avatar.webp';
+    altered.eggs[0].animation = 'https://media.example.test/egg-motion.webp';
+    expect(validateCatalog(altered).eggs[0]).toMatchObject({
+      image: altered.eggs[0].image,
+      animation: altered.eggs[0].animation,
+    });
+    altered.eggs[0].animation = '';
+    expect(validateCatalog(altered).eggs[0].animation).toBeUndefined();
+    altered.eggs[0].animation = 'blob:https://admin.example.test/preview';
+    expect(() => validateCatalog(altered)).toThrow();
+  });
+
+  it('should keep companion artwork and motion separate for every evolution stage', () => {
+    const altered = structuredClone(defaultCatalog);
+    altered.species[0].images = {
+      baby: '/api/v1/files/baby.webp',
+      common: '/api/v1/files/common.webp',
+      rare: '/api/v1/files/rare.webp',
+      shiny: '/api/v1/files/shiny.webp',
+    };
+    altered.species[0].animations = { rare: '/api/v1/files/rare-motion.webp' };
+    expect(validateCatalog(altered).species[0]).toEqual(altered.species[0]);
+    altered.species[0].images.rare = 'blob:https://admin.example.test/preview';
+    expect(() => validateCatalog(altered)).toThrow();
+  });
+
   it('should reject a Gacha setting with an unavailable guaranteed prize', () => {
     expect(validateCatalog(defaultCatalog)).toEqual(defaultCatalog);
     const altered = structuredClone(defaultCatalog);

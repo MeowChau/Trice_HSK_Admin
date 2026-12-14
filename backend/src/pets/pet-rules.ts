@@ -9,6 +9,7 @@ export const GROUPS = [...TIERS, 'food'] as const;
 export type Tier = (typeof TIERS)[number];
 export type Skill = (typeof SKILLS)[number];
 type Group = (typeof GROUPS)[number];
+type PetForm = Tier | 'baby';
 
 interface CatalogItem {
   code: string;
@@ -20,7 +21,8 @@ interface CatalogItem {
 
 export interface Species extends CatalogItem {
   skill: Skill;
-  animations: Partial<Record<Tier | 'baby', string>>;
+  images?: Partial<Record<PetForm, string>>;
+  animations: Partial<Record<PetForm, string>>;
 }
 
 export interface EggProduct extends CatalogItem {
@@ -28,6 +30,7 @@ export interface EggProduct extends CatalogItem {
   tier: Tier;
   hours: number;
   price: number | null;
+  animation?: string;
 }
 
 export interface Food extends CatalogItem {
@@ -262,6 +265,15 @@ function catalogItem(raw: Record<string, unknown>): CatalogItem {
   };
 }
 
+function formArtwork(input: unknown): Partial<Record<PetForm, string>> {
+  const paths = object(input ?? {});
+  return Object.fromEntries(
+    (['baby', ...TIERS] as const)
+      .filter((form) => paths[form] !== undefined)
+      .map((form) => [form, asset(paths[form])]),
+  );
+}
+
 function unique<T extends { code: string }>(items: T[]): T[] {
   if (new Set(items.map((entry) => entry.code)).size !== items.length)
     return invalid('Mã danh mục bị trùng.');
@@ -273,15 +285,12 @@ export function validateCatalog(input: unknown): PetCatalog {
   const species = unique(
     list(given.species).map((entry): Species => {
       const raw = object(entry);
-      const animations = object(raw.animations ?? {});
+      const images = formArtwork(raw.images);
       return {
         ...catalogItem(raw),
         skill: selection(raw.skill, SKILLS),
-        animations: Object.fromEntries(
-          (['baby', ...TIERS] as const)
-            .filter((tier) => animations[tier] !== undefined)
-            .map((tier) => [tier, asset(animations[tier])]),
-        ),
+        ...(Object.keys(images).length ? { images } : {}),
+        animations: formArtwork(raw.animations),
       };
     }),
   );
@@ -296,6 +305,7 @@ export function validateCatalog(input: unknown): PetCatalog {
       const raw = object(entry);
       const tier = selection(raw.tier, TIERS);
       const price = raw.price === null ? null : integer(raw.price, 0, 1000000);
+      const animation = asset(raw.animation ?? '');
       if (tier === 'shiny' && price !== null)
         return invalid('Trứng lấp lánh chỉ qua Gacha.');
       return {
@@ -304,6 +314,7 @@ export function validateCatalog(input: unknown): PetCatalog {
         price,
         species: knownSpecies(raw.species),
         hours: integer(raw.hours, 1, 168),
+        ...(animation ? { animation } : {}),
       };
     }),
   );

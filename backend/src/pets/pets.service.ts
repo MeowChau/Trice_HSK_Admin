@@ -48,6 +48,7 @@ export interface Design {
   product: string;
   tier: Tier;
   image: string;
+  animation?: string;
   hours: number;
   species: Species;
 }
@@ -223,6 +224,7 @@ export class PetsService {
       product: item.code,
       hours: item.hours,
       image: item.image,
+      animation: item.animation,
       species,
       tier: item.tier,
     };
@@ -337,14 +339,26 @@ export class PetsService {
       canSwitch: account?.state.switchedWeek !== weekStart(now),
       hasFedToday: account?.state.fedDay === studyDate(now),
       companions: pets.map((pet) => this.viewPet(pet, catalog)),
-      eggs: eggs.slice(0, 25).map((egg) => ({
-        ...egg,
-        status: !egg.hatchAt
-          ? 'stored'
-          : egg.hatchAt > now
-            ? 'incubating'
-            : 'ready',
-      })),
+      eggs: eggs.slice(0, 25).map((egg) => {
+        const artwork = catalog.eggs.find(
+          (item) => item.code === egg.design.product,
+        );
+        return {
+          ...egg,
+          design: artwork
+            ? {
+                ...egg.design,
+                image: artwork.image,
+                animation: artwork.animation,
+              }
+            : egg.design,
+          status: !egg.hatchAt
+            ? 'stored'
+            : egg.hatchAt > now
+              ? 'incubating'
+              : 'ready',
+        };
+      }),
       page,
       hasMoreEggs: eggs.length > 25,
       catalogVersion: version,
@@ -354,15 +368,16 @@ export class PetsService {
 
   private viewPet(pet: Companion, catalog: PetCatalog) {
     const tier = petTier(pet.design.tier, pet.exp);
+    const species =
+      catalog.species.find((item) => item.code === pet.design.species.code) ??
+      pet.design.species;
+    const image = species.images?.[tier] || species.image;
     return {
       ...pet,
       level: petLevel(pet.exp),
       tier,
-      animation:
-        catalog.species.find((item) => item.code === pet.design.species.code)
-          ?.animations[tier] ||
-        pet.design.species.animations[tier] ||
-        pet.design.species.image,
+      image,
+      animation: species.animations[tier] || image,
     };
   }
 

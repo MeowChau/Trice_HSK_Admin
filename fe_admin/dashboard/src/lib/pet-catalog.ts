@@ -34,6 +34,7 @@ export interface PetItem {
 }
 export interface PetSpecies extends PetItem {
   skill: PetSkill;
+  images?: Partial<Record<PetForm, string>>;
   animations: Partial<Record<PetForm, string>>;
 }
 export interface PetEgg extends PetItem {
@@ -41,6 +42,7 @@ export interface PetEgg extends PetItem {
   tier: PetTier;
   hours: number;
   price: number | null;
+  animation?: string;
 }
 interface PetFood extends PetItem {
   price: number;
