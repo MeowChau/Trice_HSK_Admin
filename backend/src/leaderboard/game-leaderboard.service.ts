@@ -22,6 +22,7 @@ export interface GameLeaderboardItem {
   currentWinStreak: number;
   longestWinStreak: number;
   totalExp: number;
+  totalSpiritStones: number;
   lastPlayedAt: string;
 }
 export interface GameLeaderboardResult {
@@ -30,6 +31,7 @@ export interface GameLeaderboardResult {
     totalMatches: number;
     totalDraws: number;
     totalExp: number;
+    totalSpiritStones: number;
   };
   leaderboard: GameLeaderboardItem[];
   total: number;
@@ -74,7 +76,8 @@ export class GameLeaderboardService {
           COALESCE(points.score, 0) AS score,
           COALESCE(points.correct, 0) AS correct,
           COALESCE(points.questions, 0) AS questions,
-          COALESCE(reward.exp, 0) AS exp
+          COALESCE(reward.exp, 0) AS exp,
+          COALESCE(reward.spirit_stones, 0) AS spirit_stones
         FROM scope s CROSS JOIN LATERAL unnest(s."userIds") AS p("userId")
         LEFT JOIN LATERAL (
           SELECT
@@ -85,7 +88,9 @@ export class GameLeaderboardService {
           WHERE x->>'userId' = p."userId"::text LIMIT 1
         ) points ON true
         LEFT JOIN LATERAL (
-          SELECT SUM(CASE WHEN jsonb_typeof(x->'expAwarded') = 'number' THEN GREATEST((x->>'expAwarded')::numeric, 0) ELSE 0 END) AS exp
+          SELECT
+            SUM(CASE WHEN jsonb_typeof(x->'expAwarded') = 'number' THEN GREATEST((x->>'expAwarded')::numeric, 0) ELSE 0 END) AS exp,
+            SUM(CASE WHEN jsonb_typeof(x->'spiritStonesAwarded') = 'number' THEN GREATEST((x->>'spiritStonesAwarded')::numeric, 0) ELSE 0 END) AS spirit_stones
           FROM jsonb_array_elements(CASE WHEN jsonb_typeof(s.result->'rewards') = 'array' THEN s.result->'rewards' ELSE '[]'::jsonb END) x
           WHERE x->>'userId' = p."userId"::text
         ) reward ON true
@@ -108,14 +113,14 @@ export class GameLeaderboardService {
           SUM(score) AS "totalScore", SUM(correct) AS "correctCount", SUM(questions) AS "totalQuestions",
           COALESCE(MIN(recent_order) FILTER (WHERE outcome <> 'win') - 1, COUNT(*)) AS "currentWinStreak",
           (SELECT MAX(length) FROM runs r WHERE r."userId" = e."userId") AS "longestWinStreak",
-          SUM(exp) AS "totalExp", MAX("completedAt") AS "lastPlayedAt"
+          SUM(exp) AS "totalExp", SUM(spirit_stones) AS "totalSpiritStones", MAX("completedAt") AS "lastPlayedAt"
         FROM sequenced e GROUP BY e."userId"
       ), profiles AS (
         SELECT u.id, COALESCE(NULLIF(TRIM(u."fullName"), ''), NULLIF(TRIM(CONCAT_WS(' ', u."lastName", u."firstName")), ''), NULLIF(u.username, ''), 'Người chơi #' || u.id::text) AS "fullName",
           u.email, u.username, u."studentCode", u."currentHskLevel",
           CASE WHEN f.path IS NOT NULL THEN jsonb_build_object('path', f.path) ELSE NULL END AS photo,
           a."totalMatches", a.wins, a.draws, a.losses, a."winRate", a."totalScore", a."correctCount", a."totalQuestions",
-          a."currentWinStreak", a."longestWinStreak", a."totalExp", a."lastPlayedAt"
+          a."currentWinStreak", a."longestWinStreak", a."totalExp", a."totalSpiritStones", a."lastPlayedAt"
         FROM aggregates a JOIN "user" u ON u.id = a."userId" AND u."deletedAt" IS NULL
         LEFT JOIN file f ON f.id = u."photoId"
       ), ranked AS (
@@ -131,13 +136,14 @@ export class GameLeaderboardService {
         'totalPlayers', (SELECT COUNT(*) FROM profiles),
         'totalMatches', (SELECT COUNT(*) FROM scope),
         'totalDraws', (SELECT COUNT(*) FROM scope WHERE result->>'winnerId' IS NULL),
-        'totalExp', COALESCE((SELECT SUM(exp) FROM events), 0)
+        'totalExp', COALESCE((SELECT SUM(exp) FROM events), 0),
+        'totalSpiritStones', COALESCE((SELECT SUM(spirit_stones) FROM events), 0)
       ) AS summary,
       (SELECT COUNT(*)::int FROM searched) AS total,
       COALESCE((SELECT jsonb_agg(to_jsonb(page)) FROM (
         SELECT rank, id, "fullName", email, "studentCode", "currentHskLevel", photo,
           "totalMatches", wins, draws, losses, "winRate", "totalScore", "correctCount", "totalQuestions",
-          "currentWinStreak", "longestWinStreak", "totalExp", "lastPlayedAt"
+          "currentWinStreak", "longestWinStreak", "totalExp", "totalSpiritStones", "lastPlayedAt"
         FROM searched ORDER BY rank LIMIT $5::int OFFSET $6::int
       ) page), '[]'::jsonb) AS leaderboard
     `;

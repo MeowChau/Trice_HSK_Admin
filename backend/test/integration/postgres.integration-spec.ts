@@ -25,6 +25,7 @@ import { ExamPaymentsService } from '../../src/exams/exam-payments.service';
 import { assertExamAccess, examAccess } from '../../src/exams/exam-access';
 import { PayosService } from '../../src/exams/payos.service';
 import type { CreatePaymentLinkRequest } from '@payos/node';
+import { GameLeaderboardService } from '../../src/leaderboard/game-leaderboard.service';
 
 describe('PostgreSQL migrations, transactions and concurrent writes', () => {
   const databaseName = `backend_review_${randomUUID().replace(/-/g, '')}`;
@@ -147,6 +148,54 @@ describe('PostgreSQL migrations, transactions and concurrent writes', () => {
     );
     expect(new Set(saved.map((entry) => entry.studentCode)).size).toBe(10);
     expect(saved.every((entry) => Number(entry.studentCode) > 0)).toBe(true);
+  });
+
+  it('should total awarded Spirit Stones from selected PK matches and ignore legacy EXP', async () => {
+    const [winner, opponent] = await Promise.all([
+      users.create(user()),
+      users.create(user()),
+    ]);
+    const playerIds = [winner.id, opponent.id];
+    const games = [
+      {
+        level: 9,
+        rewards: [
+          {
+            userId: winner.id,
+            spiritStonesAwarded: 14,
+            spiritStoneBalance: 99,
+          },
+          { userId: opponent.id, spiritStonesAwarded: 8 },
+        ],
+      },
+      { level: 9, rewards: [{ userId: opponent.id, expAwarded: 50 }] },
+      { level: 8, rewards: [{ userId: winner.id, spiritStonesAwarded: 10 }] },
+    ];
+    for (const game of games) {
+      await database.query(
+        `INSERT INTO game_session ("userIds", "hskLevel", state, status, "completedAt")
+         VALUES ($1, $2, $3::jsonb, 'finished', now())`,
+        [
+          playerIds,
+          game.level,
+          JSON.stringify({
+            result: { winnerId: winner.id, rewards: game.rewards },
+          }),
+        ],
+      );
+    }
+
+    const result = await new GameLeaderboardService(database).getLeaderboard({
+      hskLevel: 9,
+    });
+    expect(result.summary).toMatchObject({
+      totalMatches: 2,
+      totalSpiritStones: 22,
+    });
+    expect(result.leaderboard).toMatchObject([
+      { id: winner.id, rank: 1, totalSpiritStones: 14 },
+      { id: opponent.id, rank: 2, totalSpiritStones: 8 },
+    ]);
   });
 
   it('should approve accounts concurrently while preserving partial profile fields', async () => {

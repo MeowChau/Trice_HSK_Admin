@@ -26,11 +26,11 @@ export interface GameLeaderboardPlayer {
   totalQuestions: number;
   currentWinStreak: number;
   longestWinStreak: number;
-  totalExp: number;
+  totalSpiritStones: number;
   lastPlayedAt: string;
 }
 export interface GameLeaderboardData {
-  summary: { totalPlayers: number; totalMatches: number; totalDraws: number; totalExp: number };
+  summary: { totalPlayers: number; totalMatches: number; totalDraws: number; totalSpiritStones: number };
   leaderboard: GameLeaderboardPlayer[];
   total: number;
   page: number;
