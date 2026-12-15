@@ -26,6 +26,8 @@ import { assertExamAccess, examAccess } from '../../src/exams/exam-access';
 import { PayosService } from '../../src/exams/payos.service';
 import type { CreatePaymentLinkRequest } from '@payos/node';
 import { GameLeaderboardService } from '../../src/leaderboard/game-leaderboard.service';
+import { LeaderboardService } from '../../src/leaderboard/leaderboard.service';
+import { StudySessionLogEntity } from '../../src/study-sessions/infrastructure/persistence/relational/entities/study-session-log.entity';
 
 describe('PostgreSQL migrations, transactions and concurrent writes', () => {
   const databaseName = `backend_review_${randomUUID().replace(/-/g, '')}`;
@@ -196,6 +198,57 @@ describe('PostgreSQL migrations, transactions and concurrent writes', () => {
       { id: winner.id, rank: 1, totalSpiritStones: 14 },
       { id: opponent.id, rank: 2, totalSpiritStones: 8 },
     ]);
+  });
+
+  it('should rank lifetime Spirit Stones before limiting results and preserve the viewer total across HSK filters', async () => {
+    const profiles = database.getRepository(UserEntity);
+    const [spender, saver, newcomer] = await Promise.all([
+      users.create(user()),
+      users.create(user()),
+      users.create(user()),
+    ]);
+    const spenderId = Number(spender.id);
+    const saverId = Number(saver.id);
+    const newcomerId = Number(newcomer.id);
+    await profiles.update([spenderId, saverId], { currentHskLevel: 8 });
+    await profiles.update(newcomerId, { currentHskLevel: 9 });
+    await database.query(
+      'INSERT INTO pet_account ("userId", balance) VALUES ($1, 0), ($2, 25)',
+      [spenderId, saverId],
+    );
+    await database.query(
+      `INSERT INTO pet_ledger ("userId", source, "sourceKey", "studyDate", amount, bonus) VALUES
+       ($1, 'daily_checkin', 'day-1', CURRENT_DATE, 20, 3),
+       ($1, 'pk', 'match-1', CURRENT_DATE, 10, 0),
+       ($1, 'purchase', 'item-1', CURRENT_DATE, -30, 0),
+       ($2, 'exam', 'exam-1', CURRENT_DATE, 25, 0)`,
+      [spenderId, saverId],
+    );
+
+    const leaderboard = new LeaderboardService(
+      profiles,
+      database.getRepository(StudySessionLogEntity),
+    );
+    const ranking = await leaderboard.getStreakLeaderboard(
+      { metric: 'spiritStones', hskLevel: 8, limit: 1 },
+      saverId,
+    );
+    expect(ranking).toMatchObject({
+      metric: 'spiritStones',
+      leaderboard: [{ id: spenderId, totalSpiritStones: 30, rank: 1 }],
+      myRank: 2,
+      myTotalSpiritStones: 25,
+    });
+
+    const filtered = await leaderboard.getStreakLeaderboard(
+      { metric: 'spiritStones', hskLevel: 9 },
+      spenderId,
+    );
+    expect(filtered).toMatchObject({
+      leaderboard: [{ id: newcomerId, totalSpiritStones: 0, rank: 1 }],
+      myRank: null,
+      myTotalSpiritStones: 30,
+    });
   });
 
   it('should approve accounts concurrently while preserving partial profile fields', async () => {

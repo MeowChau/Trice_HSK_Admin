@@ -6,6 +6,7 @@ import { UserEntity } from '../users/infrastructure/persistence/relational/entit
 import { StudySessionLogEntity } from '../study-sessions/infrastructure/persistence/relational/entities/study-session-log.entity';
 import { StatusEnum } from '../statuses/statuses.enum';
 import { totalExperience } from '../gamification/experience';
+import type { LeaderboardQueryDto } from '../utils/dto/content-query.dto';
 
 @Injectable()
 export class LeaderboardService {
@@ -17,12 +18,7 @@ export class LeaderboardService {
   ) {}
 
   async getStreakLeaderboard(
-    params?: {
-      hskLevel?: number;
-      timeframe?: 'all' | 'month' | 'week';
-      limit?: number;
-      metric?: 'streak' | 'exp';
-    },
+    params?: LeaderboardQueryDto,
     currentUserId?: number,
   ) {
     const hskLevel = params?.hskLevel ? Number(params.hskLevel) : undefined;
@@ -30,10 +26,15 @@ export class LeaderboardService {
     const limit = params?.limit ? Number(params.limit) : 100;
     const metric = params?.metric ?? 'streak';
 
-    if (metric === 'exp' && timeframe !== 'all') {
+    if (metric !== 'streak' && timeframe !== 'all') {
       throw new UnprocessableEntityException({
         status: 422,
-        errors: { timeframe: 'lifetimeExpRequiresAllTimeframe' },
+        errors: {
+          timeframe:
+            metric === 'spiritStones'
+              ? 'lifetimeSpiritStonesRequireAllTimeframe'
+              : 'lifetimeExpRequiresAllTimeframe',
+        },
       });
     }
 
@@ -242,6 +243,45 @@ export class LeaderboardService {
 
     if (metric === 'streak') {
       return { summary, leaderboard: leaderboard.slice(0, limit) };
+    }
+
+    if (metric === 'spiritStones') {
+      const userIds = students.map((student) => student.id);
+      if (currentUserId !== undefined && !userIds.includes(currentUserId)) {
+        userIds.push(currentUserId);
+      }
+
+      const awards = await this.userRepository.query<
+        { userId: number; totalSpiritStones: string }[]
+      >(
+        `SELECT "userId", SUM(amount) AS "totalSpiritStones"
+         FROM pet_ledger
+         WHERE "userId" = ANY($1::int[]) AND amount > 0
+         GROUP BY "userId"`,
+        [userIds],
+      );
+      const earned = new Map(
+        awards.map((award) => [award.userId, Number(award.totalSpiritStones)]),
+      );
+      const ranking = leaderboard
+        .map((student) => ({
+          ...student,
+          totalSpiritStones: earned.get(student.id) ?? 0,
+        }))
+        .sort(
+          (a, b) => b.totalSpiritStones - a.totalSpiritStones || a.id - b.id,
+        )
+        .map((student, index) => ({ ...student, rank: index + 1 }));
+
+      return {
+        metric,
+        summary,
+        leaderboard: ranking.slice(0, limit),
+        myRank:
+          ranking.find((student) => student.id === currentUserId)?.rank ?? null,
+        myTotalSpiritStones:
+          currentUserId === undefined ? null : (earned.get(currentUserId) ?? 0),
+      };
     }
 
     const experienceLeaderboard = leaderboard

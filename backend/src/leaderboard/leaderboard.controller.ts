@@ -17,7 +17,10 @@ import {
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { ActiveGuard } from '../auth/guards/active.guard';
-import { LeaderboardQueryDto } from '../utils/dto/content-query.dto';
+import {
+  LeaderboardQueryDto,
+  leaderboardMetrics,
+} from '../utils/dto/content-query.dto';
 import type { RequestWithUser } from '../utils/types/request-with-user.type';
 import type { JwtPayloadType } from '../auth/strategies/types/jwt-payload.type';
 
@@ -33,18 +36,18 @@ export class LeaderboardController {
 
   @ApiOperation({
     summary:
-      'Get student streak or lifetime EXP leaderboard with HSK 1-9 filtering',
+      'Rank learners by study streak or lifetime Spirit Stones, with HSK 1-9 filtering',
   })
   @ApiOkResponse({
     description:
-      'Leaderboard data with summary metrics; EXP includes global and current-user ranks',
+      'Ranked results with study statistics. Spirit Stones includes totalSpiritStones per learner, myTotalSpiritStones and myRank.',
   })
   @ApiQuery({
     name: 'metric',
     required: false,
-    enum: ['streak', 'exp'],
+    enum: [...leaderboardMetrics],
     description:
-      'Streak ranks the longest consecutive recorded-day streak, then total days and exact study duration within the selected timeframe. EXP uses timeframe=all.',
+      'Streak ranks the longest recorded study streak. Spirit Stones totals all awards and uses timeframe=all. The legacy exp metric also uses timeframe=all.',
   })
   @ApiQuery({
     name: 'hskLevel',

@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -117,11 +118,13 @@ export class VocabularyQueryDto extends HskQueryDto {
   topic?: string;
 }
 
+export const leaderboardMetrics = ['streak', 'spiritStones', 'exp'] as const;
+
 export class LeaderboardQueryDto extends HskQueryDto {
-  @ApiPropertyOptional({ enum: ['streak', 'exp'], default: 'streak' })
+  @ApiPropertyOptional({ enum: [...leaderboardMetrics], default: 'streak' })
   @IsOptional()
-  @IsEnum({ streak: 'streak', exp: 'exp' })
-  metric?: 'streak' | 'exp';
+  @IsIn(leaderboardMetrics)
+  metric?: (typeof leaderboardMetrics)[number];
 
   @ApiPropertyOptional({ enum: ['all', 'month', 'week'] })
   @IsOptional()
