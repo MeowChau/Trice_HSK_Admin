@@ -83,6 +83,12 @@ export interface PkResult extends PkRoomState {
     hskLevel?: number;
   } & ExpAwardResult)[];
 }
+export interface PkRecord {
+  wins: number;
+  losses: number;
+  draws: number;
+  totalMatches: number;
+}
 export interface PersistedPkState {
   revision?: number;
   questions: PrivateQuestion[];
@@ -202,6 +208,26 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
     private readonly sessionRepository: Repository<GameSessionEntity>,
     private readonly gamification: GamificationService,
   ) {}
+
+  async getRecord(userId: number): Promise<PkRecord> {
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+      throw new ForbiddenException();
+    }
+    const [record] = await this.sessionRepository.query<PkRecord[]>(
+      `SELECT
+        COUNT(*) FILTER (WHERE g.state->'result'->>'winnerId' = ($1::int)::text)::int AS wins,
+        COUNT(*) FILTER (WHERE g.state->'result'->>'winnerId' <> ($1::int)::text)::int AS losses,
+        COUNT(*) FILTER (WHERE g.state->'result'->>'winnerId' IS NULL)::int AS draws,
+        COUNT(*)::int AS "totalMatches"
+      FROM game_session g
+      WHERE $1::int = ANY(g."userIds") AND g.status = 'finished'
+        AND jsonb_typeof(g.state->'result') = 'object'
+        AND cardinality(g."userIds") = 2 AND g."userIds"[1] <> g."userIds"[2]
+        AND g."completedAt" <= now()`,
+      [userId],
+    );
+    return record;
+  }
 
   async getHistory(
     userId: number,

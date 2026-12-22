@@ -45,7 +45,7 @@ export class GameLeaderboardService {
     const page = Math.max(1, Math.min(1000000, Math.trunc(params.page || 1)));
     const limit = Math.max(1, Math.min(100, Math.trunc(params.limit || 20)));
     const timeframe = params.timeframe || 'all';
-    const metric = params.metric || 'score';
+    const metric = params.metric || 'wins';
     const now = new Date();
     const fromDate =
       timeframe === 'month'
@@ -56,7 +56,7 @@ export class GameLeaderboardService {
     // Only these server-owned expressions can enter ORDER BY; input stays in parameters.
     const order =
       metric === 'wins'
-        ? 'wins DESC, "totalScore" DESC, "winRate" DESC, id ASC'
+        ? 'wins DESC, losses ASC, draws DESC'
         : metric === 'winRate'
           ? '"winRate" DESC, "totalMatches" DESC, wins DESC, "totalScore" DESC, id ASC'
           : '"totalScore" DESC, wins DESC, "winRate" DESC, id ASC';
@@ -124,7 +124,7 @@ export class GameLeaderboardService {
         FROM aggregates a JOIN "user" u ON u.id = a."userId" AND u."deletedAt" IS NULL
         LEFT JOIN file f ON f.id = u."photoId"
       ), ranked AS (
-        SELECT ROW_NUMBER() OVER (ORDER BY ${order}) AS rank, * FROM profiles
+        SELECT RANK() OVER (ORDER BY ${order}) AS rank, * FROM profiles
       ), searched AS (
         SELECT * FROM ranked WHERE $4::text IS NULL
           OR strpos(lower("fullName"), lower($4::text)) > 0
@@ -140,11 +140,11 @@ export class GameLeaderboardService {
         'totalSpiritStones', COALESCE((SELECT SUM(spirit_stones) FROM events), 0)
       ) AS summary,
       (SELECT COUNT(*)::int FROM searched) AS total,
-      COALESCE((SELECT jsonb_agg(to_jsonb(page)) FROM (
+      COALESCE((SELECT jsonb_agg(to_jsonb(page) ORDER BY page.rank, page.id) FROM (
         SELECT rank, id, "fullName", email, "studentCode", "currentHskLevel", photo,
           "totalMatches", wins, draws, losses, "winRate", "totalScore", "correctCount", "totalQuestions",
           "currentWinStreak", "longestWinStreak", "totalExp", "totalSpiritStones", "lastPlayedAt"
-        FROM searched ORDER BY rank LIMIT $5::int OFFSET $6::int
+        FROM searched ORDER BY rank, id LIMIT $5::int OFFSET $6::int
       ) page), '[]'::jsonb) AS leaderboard
     `;
     const [result] = await this.db.query<GameLeaderboardResult[]>(sql, [

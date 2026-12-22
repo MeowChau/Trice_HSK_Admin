@@ -8,7 +8,12 @@ export class GameLeaderboardQueryDto extends HskQueryDto {
   @IsEnum({ all: 'all', week: 'week', month: 'month' })
   timeframe?: 'all' | 'week' | 'month';
 
-  @ApiPropertyOptional({ enum: ['score', 'wins', 'winRate'], default: 'score' })
+  @ApiPropertyOptional({
+    enum: ['score', 'wins', 'winRate'],
+    default: 'wins',
+    description:
+      'The wins metric ranks by most wins, fewest losses, and most draws. Identical records share a rank.',
+  })
   @IsOptional()
   @IsEnum({ score: 'score', wins: 'wins', winRate: 'winRate' })
   metric?: 'score' | 'wins' | 'winRate';

@@ -14,6 +14,14 @@ import { GameService } from './game.service';
 export class GameController {
   constructor(private readonly gameService: GameService) {}
 
+  @Get('record')
+  @ApiOperation({
+    summary: 'Get the signed-in player’s PK win-loss-draw record',
+  })
+  getRecord(@Req() req: RequestWithUser<JwtPayloadType>) {
+    return this.gameService.getRecord(Number(req.user.id));
+  }
+
   @Get('history')
   @ApiOperation({ summary: 'Get the signed-in user’s completed PK matches' })
   getHistory(

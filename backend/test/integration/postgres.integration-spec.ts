@@ -18,6 +18,7 @@ import {
 import { AuditLogEntity } from '../../src/audit-logs/infrastructure/persistence/relational/entities/audit-log.entity';
 import { AuditLogsService } from '../../src/audit-logs/audit-logs.service';
 import { BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ExamEntity } from '../../src/exams/infrastructure/persistence/relational/entities/exam.entity';
 import { ExamPaymentEntity } from '../../src/exams/infrastructure/persistence/relational/entities/exam-payment.entity';
 import { ExamPurchaseEntity } from '../../src/exams/infrastructure/persistence/relational/entities/exam-purchase.entity';
@@ -28,6 +29,10 @@ import type { CreatePaymentLinkRequest } from '@payos/node';
 import { GameLeaderboardService } from '../../src/leaderboard/game-leaderboard.service';
 import { LeaderboardService } from '../../src/leaderboard/leaderboard.service';
 import { StudySessionLogEntity } from '../../src/study-sessions/infrastructure/persistence/relational/entities/study-session-log.entity';
+import { GameService } from '../../src/game/game.service';
+import { GameSessionEntity } from '../../src/game/infrastructure/persistence/relational/entities/game-session.entity';
+import { GamificationService } from '../../src/gamification/gamification.service';
+import { PetsService } from '../../src/pets/pets.service';
 
 describe('PostgreSQL migrations, transactions and concurrent writes', () => {
   const databaseName = `backend_review_${randomUUID().replace(/-/g, '')}`;
@@ -198,6 +203,75 @@ describe('PostgreSQL migrations, transactions and concurrent writes', () => {
       { id: winner.id, rank: 1, totalSpiritStones: 14 },
       { id: opponent.id, rank: 2, totalSpiritStones: 8 },
     ]);
+  });
+
+  it('should count finished PK records and preserve tied ranks across pages', async () => {
+    const [first, second, third, fourth, fifth, newcomer] = await Promise.all(
+      Array.from({ length: 6 }, () => users.create(user())),
+    );
+    const matches = [
+      { players: [first.id, fourth.id], winner: first.id },
+      { players: [second.id, fifth.id], winner: second.id },
+      { players: [third.id, fifth.id], winner: third.id },
+      { players: [fourth.id, fifth.id], winner: fourth.id },
+      { players: [fourth.id, fifth.id], winner: fifth.id },
+      { players: [fourth.id, fifth.id], winner: fifth.id },
+      { players: [first.id, second.id], winner: null },
+      { players: [first.id, third.id], winner: third.id, status: 'cancelled' },
+    ];
+    for (const match of matches) {
+      await database.query(
+        `INSERT INTO game_session ("userIds", "hskLevel", state, status, "completedAt")
+         VALUES ($1, 7, $2::jsonb, $3, now())`,
+        [
+          match.players,
+          JSON.stringify({ result: { winnerId: match.winner } }),
+          match.status ?? 'finished',
+        ],
+      );
+    }
+
+    const leaderboard = new GameLeaderboardService(database);
+    const result = await leaderboard.getLeaderboard({ hskLevel: 7 });
+    const tied = [Number(first.id), Number(second.id)].sort((a, b) => a - b);
+    expect(result.leaderboard).toMatchObject([
+      { id: fifth.id, rank: 1, wins: 2, losses: 3, draws: 0 },
+      { id: tied[0], rank: 2, wins: 1, losses: 0, draws: 1 },
+      { id: tied[1], rank: 2, wins: 1, losses: 0, draws: 1 },
+      { id: third.id, rank: 4, wins: 1, losses: 0, draws: 0 },
+      { id: fourth.id, rank: 5, wins: 1, losses: 3, draws: 0 },
+    ]);
+    const thirdPage = await leaderboard.getLeaderboard({
+      hskLevel: 7,
+      page: 3,
+      limit: 1,
+    });
+    expect(thirdPage.leaderboard).toMatchObject([{ id: tied[1], rank: 2 }]);
+
+    const game = new GameService(
+      new ConfigService(),
+      database.getRepository(QuestionEntity),
+      database.getRepository(GameSessionEntity),
+      new GamificationService(new PetsService(database)),
+    );
+    await expect(game.getRecord(Number(first.id))).resolves.toEqual({
+      wins: 1,
+      losses: 0,
+      draws: 1,
+      totalMatches: 2,
+    });
+    await expect(game.getRecord(Number(fifth.id))).resolves.toEqual({
+      wins: 2,
+      losses: 3,
+      draws: 0,
+      totalMatches: 5,
+    });
+    await expect(game.getRecord(Number(newcomer.id))).resolves.toEqual({
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      totalMatches: 0,
+    });
   });
 
   it('should rank lifetime Spirit Stones before limiting results and preserve the viewer total across HSK filters', async () => {

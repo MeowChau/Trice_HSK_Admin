@@ -40,7 +40,7 @@ export interface GameLeaderboardData {
 }
 export const GAME_RANKING_DESCRIPTIONS: Record<GameLeaderboardMetric, string> = {
   score: "Xếp theo tổng điểm PK giảm dần; bằng điểm ưu tiên số trận thắng, sau đó tỷ lệ thắng.",
-  wins: "Xếp theo số trận thắng giảm dần; bằng số trận thắng ưu tiên tổng điểm PK, sau đó tỷ lệ thắng.",
+  wins: "Ưu tiên thắng nhiều, thua ít, rồi hòa nhiều. Thành tích giống nhau được xếp đồng hạng.",
   winRate: "Xếp theo tỷ lệ thắng giảm dần; bằng tỷ lệ ưu tiên số trận tham gia, số trận thắng rồi tổng điểm PK.",
 };
 export function gameLeaderboardPath(query: GameLeaderboardQuery) {
