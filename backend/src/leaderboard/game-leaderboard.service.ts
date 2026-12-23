@@ -99,7 +99,7 @@ export class GameLeaderboardService {
           AND cardinality(g."userIds") = 2 AND g."userIds"[1] <> g."userIds"[2]
           AND ($1::int IS NULL OR g."hskLevel" = $1)
           AND ($2::timestamptz IS NULL OR g."completedAt" >= $2)
-          AND g."completedAt" <= $3::timestamptz
+          AND g."completedAt" <= statement_timestamp()
       ), events AS (
         SELECT s.id AS "matchId", p."userId", s."completedAt",
           CASE WHEN s.result->>'winnerId' IS NULL THEN 'draw'
@@ -157,11 +157,11 @@ export class GameLeaderboardService {
       ), ranked AS (
         SELECT RANK() OVER (ORDER BY ${order}) AS rank, * FROM profiles
       ), searched AS (
-        SELECT * FROM ranked WHERE $4::text IS NULL
-          OR strpos(lower("fullName"), lower($4::text)) > 0
-          OR strpos(lower(COALESCE(email, '')), lower($4::text)) > 0
-          OR strpos(lower(COALESCE(username, '')), lower($4::text)) > 0
-          OR strpos(COALESCE("studentCode"::text, ''), $4::text) > 0
+        SELECT * FROM ranked WHERE $3::text IS NULL
+          OR strpos(lower("fullName"), lower($3::text)) > 0
+          OR strpos(lower(COALESCE(email, '')), lower($3::text)) > 0
+          OR strpos(lower(COALESCE(username, '')), lower($3::text)) > 0
+          OR strpos(COALESCE("studentCode"::text, ''), $3::text) > 0
       )
       SELECT jsonb_build_object(
         'totalPlayers', (SELECT COUNT(*) FROM profiles),
@@ -175,13 +175,12 @@ export class GameLeaderboardService {
         SELECT rank, id, "fullName", email, "studentCode", "currentHskLevel", photo,
           "totalMatches", wins, draws, losses, "winRate", "totalScore", "correctCount", "totalQuestions",
           "currentWinStreak", "longestWinStreak", "totalExp", "totalSpiritStones", "lastPlayedAt"
-        FROM searched ORDER BY rank, id LIMIT $5::int OFFSET $6::int
+        FROM searched ORDER BY rank, id LIMIT $4::int OFFSET $5::int
       ) page), '[]'::jsonb) AS leaderboard
     `;
     const [result] = await this.db.query<GameLeaderboardResult[]>(sql, [
       params.hskLevel || null,
       fromDate ? new Date(fromDate + 'T00:00:00+07:00') : null,
-      now,
       params.search?.trim() || null,
       limit,
       (page - 1) * limit,
