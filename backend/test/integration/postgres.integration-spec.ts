@@ -248,6 +248,29 @@ describe('PostgreSQL migrations, transactions and concurrent writes', () => {
     });
     expect(thirdPage.leaderboard).toMatchObject([{ id: tied[1], rank: 2 }]);
 
+    const recordPage = await leaderboard.getRecordLeaderboard({
+      hskLevel: 7,
+      page: 3,
+      limit: 1,
+    });
+    expect(recordPage).toEqual({
+      leaderboard: [
+        {
+          id: tied[1],
+          rank: 2,
+          fullName: thirdPage.leaderboard[0].fullName,
+          wins: 1,
+          losses: 0,
+          draws: 1,
+          totalMatches: 2,
+        },
+      ],
+      page: 3,
+      limit: 1,
+      total: 5,
+      totalPages: 5,
+    });
+
     const game = new GameService(
       new ConfigService(),
       database.getRepository(QuestionEntity),

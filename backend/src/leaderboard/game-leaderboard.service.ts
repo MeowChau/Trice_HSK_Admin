@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { studyDate } from '../utils/study-date';
-import { GameLeaderboardQueryDto } from './game-leaderboard.dto';
+import {
+  GameLeaderboardQueryDto,
+  GameRecordLeaderboardQueryDto,
+} from './game-leaderboard.dto';
 
 export interface GameLeaderboardItem {
   rank: number;
@@ -40,6 +43,34 @@ export interface GameLeaderboardResult {
 @Injectable()
 export class GameLeaderboardService {
   constructor(private readonly db: DataSource) {}
+
+  async getRecordLeaderboard(params: GameRecordLeaderboardQueryDto = {}) {
+    const { leaderboard, page, limit, total, totalPages } =
+      await this.getLeaderboard({
+        page: params.page,
+        limit: params.limit,
+        hskLevel: params.hskLevel,
+        timeframe: params.timeframe,
+        metric: 'wins',
+      });
+    return {
+      leaderboard: leaderboard.map(
+        ({ id, rank, fullName, wins, losses, draws, totalMatches }) => ({
+          id,
+          rank,
+          fullName,
+          wins,
+          losses,
+          draws,
+          totalMatches,
+        }),
+      ),
+      page,
+      limit,
+      total,
+      totalPages,
+    };
+  }
 
   async getLeaderboard(params: GameLeaderboardQueryDto = {}) {
     const page = Math.max(1, Math.min(1000000, Math.trunc(params.page || 1)));

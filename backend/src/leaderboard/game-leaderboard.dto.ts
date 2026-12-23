@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { IsEnum, IsOptional } from 'class-validator';
 import { HskQueryDto } from '../utils/dto/content-query.dto';
 
@@ -18,3 +18,8 @@ export class GameLeaderboardQueryDto extends HskQueryDto {
   @IsEnum({ score: 'score', wins: 'wins', winRate: 'winRate' })
   metric?: 'score' | 'wins' | 'winRate';
 }
+
+export class GameRecordLeaderboardQueryDto extends PickType(
+  GameLeaderboardQueryDto,
+  ['page', 'limit', 'hskLevel', 'timeframe'] as const,
+) {}
