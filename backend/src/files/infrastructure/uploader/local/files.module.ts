@@ -52,7 +52,7 @@ const infrastructurePersistenceModule = (databaseConfig() as DatabaseConfig)
             callback(null, true);
           },
           storage: diskStorage({
-            destination: process.env.VERCEL ? '/tmp/files' : './files',
+            destination: './files',
             filename: (request, file, callback) => {
               callback(
                 null,
