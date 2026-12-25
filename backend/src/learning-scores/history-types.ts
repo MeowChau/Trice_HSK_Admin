@@ -1,4 +1,4 @@
-import type { PronunciationAssessment } from '../ai-proxy/azure-pronunciation';
+import type { PronunciationAssessment } from '../ai-proxy/pronunciation';
 import type { LearningSkill, LearningSource, SavedScore } from './score-types';
 
 export interface SpeechAttemptContext {

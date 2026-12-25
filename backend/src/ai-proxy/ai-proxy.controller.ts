@@ -96,6 +96,7 @@ export class AiProxyController {
     const assessment = await this.aiProxyService.evaluatePronunciation(
       file,
       data.referenceText,
+      Number(req.user.id),
     );
     if (!question) return assessment;
     try {

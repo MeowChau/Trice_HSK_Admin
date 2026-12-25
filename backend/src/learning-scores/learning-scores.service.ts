@@ -12,7 +12,7 @@ import { ExamEntity } from '../exams/infrastructure/persistence/relational/entit
 import { assertExamAccess } from '../exams/exam-access';
 import { PracticeSetEntity } from '../practice-sets/infrastructure/persistence/relational/entities/practice-set.entity';
 import { QuestionEntity } from '../questions/infrastructure/persistence/relational/entities/question.entity';
-import type { PronunciationAssessment } from '../ai-proxy/azure-pronunciation';
+import type { PronunciationAssessment } from '../ai-proxy/pronunciation';
 import {
   LearningHistoryQueryDto,
   SubmitLearningScoreDto,

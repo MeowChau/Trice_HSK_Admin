@@ -10,10 +10,9 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { WritingAssessmentResponseDto } from './dto/assessment-response.dto';
-import {
-  assessAzurePronunciation,
-  PronunciationAssessment,
-} from './azure-pronunciation';
+import { assessAzurePronunciation } from './azure-pronunciation';
+import type { PronunciationAssessment } from './pronunciation';
+import { assessTonePerfect } from './toneperfect-pronunciation';
 
 @Injectable()
 export class AiProxyService {
@@ -23,9 +22,22 @@ export class AiProxyService {
   evaluatePronunciation(
     file: Express.Multer.File | undefined,
     referenceText: string,
+    userId?: number,
   ): Promise<PronunciationAssessment> {
     if (!file || !referenceText?.trim()) {
       throw new BadRequestException('Audio and reference text are required');
+    }
+    const tonePerfectKey = this.configService
+      .get<string>('TONEPERFECT_API_KEY', { infer: true })
+      ?.trim();
+    if (tonePerfectKey) {
+      // A failed assessment must never replay the recording at another provider.
+      return assessTonePerfect(
+        file.buffer,
+        referenceText.trim(),
+        tonePerfectKey,
+        userId,
+      );
     }
     const key = this.configService
       .get<string>('AZURE_SPEECH_KEY', { infer: true })
@@ -33,7 +45,7 @@ export class AiProxyService {
     const region = this.configService
       .get<string>('AZURE_SPEECH_REGION', { infer: true })
       ?.trim();
-    if (!key || !region) {
+    if (!key || !region || key.startsWith('tp_')) {
       throw new ServiceUnavailableException(
         'Pronunciation assessment is not configured',
       );
