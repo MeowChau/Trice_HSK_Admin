@@ -56,7 +56,7 @@ export class FilesLocalController {
     return this.filesService.create(file);
   }
 
- @Get(':path')
+  @Get(':path')
   @ApiExcludeEndpoint()
   download(@Param('path') path: string, @Response() response: ExpressResponse) {
     return response.sendFile(path, { root: './files' });
